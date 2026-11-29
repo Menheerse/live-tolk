@@ -161,6 +161,12 @@ body.micready:not(.micwait) #micReady{display:block;background:#1f9d55;color:#ff
 .card{border:1px solid var(--line);border-radius:16px;padding:18px;display:grid;gap:12px;align-content:start}
 .card h2{font:700 20px/1.2 "Space Grotesk",sans-serif;margin:0}
 .card p{margin:0;color:var(--mut);font-size:15px}
+.qrbox{display:grid;justify-items:center;gap:6px;margin:10px 0 4px}
+.qrbox .qr{width:min(220px,60vw);background:#fff;padding:6px;border-radius:12px;border:1px solid var(--line);cursor:zoom-in}
+.qrbox .qr svg,.qrbig .qr svg{display:block;width:100%;height:auto}
+.qrbox small{color:var(--mut);font-size:13px;text-align:center}
+.qrbig{text-align:center;justify-items:center}
+.qrbig .qr{width:min(78vh,88vw,560px);background:#fff;padding:10px;border-radius:16px}
 .codebig{font:700 clamp(34px,6vw,52px)/1 "Space Grotesk",sans-serif;letter-spacing:.08em;margin:4px 0}
 .row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1}
 .rhalves{display:grid;grid-template-rows:minmax(0,1.3fr) minmax(0,1fr);gap:10px;height:var(--fit,76vh);min-height:380px}
@@ -251,6 +257,15 @@ body.micready:not(.micwait) #micReady{display:block;background:#1f9d55;color:#ff
     </ul>
     <p>Niet akkoord? Dan werkt de app gewoon, maar wordt er niets bewaard of verstuurd.</p>
     <div class="row"><button id="consentNo">Niet akkoord</button><button class="mic" id="consentYes">Akkoord</button></div>
+  </div>
+</div>
+<div class="modal" id="qrModal" role="dialog" aria-modal="true" aria-labelledby="qrTitle" hidden>
+  <div class="mbox qrbig">
+    <h2 id="qrTitle">Scan om mee te doen</h2>
+    <div class="qr" id="qrBig"></div>
+    <div class="codebig" id="qrCode" translate="no"></div>
+    <p id="qrHint"></p>
+    <button class="mic" id="qrClose">Sluiten</button>
   </div>
 </div>
 <div class="modal" id="help" role="dialog" aria-modal="true" aria-labelledby="helpTitle" hidden>
@@ -382,7 +397,7 @@ body.micready:not(.micwait) #micReady{display:block;background:#1f9d55;color:#ff
           <p>Je krijgt een code. Geef die door aan je gesprekspartner (bijv. via WhatsApp of telefoon). Met dezelfde code kunnen jullie later opnieuw verbinden.</p>
           <label>Code geldig<select id="rValid"><option value="dag">Vandaag (tot 24:00)</option><option value="24u">24 uur</option><option value="week">1 week</option></select></label>
           <button class="mic" id="rNew">Maak gesprekscode</button>
-          <div id="rCodeBox" hidden><p>Gesprekscode</p><div class="codebig" id="rCode" translate="no"></div><p>Wachten tot de ander deelneemt…</p></div>
+          <div id="rCodeBox" hidden><p>Gesprekscode</p><div class="codebig" id="rCode" translate="no"></div><div class="qrbox"><div class="qr" id="rQr" title="Tik voor groot"></div><small>Laat de ander deze QR-code scannen met de camera</small><button id="rLinkCopy">Kopieer link</button></div><p>Wachten tot de ander deelneemt…</p></div>
         </div>
         <div class="card">
           <h2>Deelnemen aan gesprek</h2>
@@ -445,6 +460,7 @@ body.micready:not(.micwait) #micReady{display:block;background:#1f9d55;color:#ff
     <div class="sharebar">
       <button id="bShare" class="sharebtn"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2"/><path d="M8.5 8.5a5 5 0 0 0 0 7M15.5 8.5a5 5 0 0 1 0 7M5.6 5.6a9 9 0 0 0 0 12.8M18.4 5.6a9 9 0 0 1 0 12.8"/></svg>Luisteraars laten meeluisteren</button>
       <span class="pill" id="bPill" hidden></span>
+      <button id="bQrBtn" hidden>QR-code tonen</button>
       <button id="bLink" hidden>Kopieer link</button>
       <button id="bStop" hidden>Stop delen</button>
     </div>
@@ -496,6 +512,7 @@ window.addEventListener("load",function(){
   d.innerHTML="<b>Live Tolk kan niet starten op dit apparaat.</b><br>Deze browser is te oud"+(v[1]?" (iOS/iPadOS "+v[1]+"."+v[2]+")":"")+". Werk het apparaat bij via Instellingen \u203a Algemeen \u203a Software-update (minimaal iOS 13), of gebruik een ander apparaat.<br><small>Technisch: "+(LT_ERR||"onbekende fout").replace(/</g,"&lt;")+"</small>";
   document.body.appendChild(d);});
 </script>
+<script src="qr.js"></script>
 <script>
 window.LT_OK=1; /* code is geparsed: oude-browser-vangnet niet nodig */
 (function(){ /* alles in één functie: Safari 16 vond sommige globale constanten niet terug (TTS) */
@@ -1043,7 +1060,7 @@ function connectWS(){
       if(d.expires){R.expires=d.expires;store.lastRoom={code:R.code,role:R.role,expires:d.expires};save();codePill()}
       if((R.role==="deelnemer"||R.rejoin)&&!R.paired){showChat(true);if(!d.peers)state("Wachten tot de ander er is…","")}
       $("rLost").hidden=true;
-      if(R.role==="maker"&&!R.codeShown){R.codeShown=true;$("rCode").textContent=R.code;$("rCodeBox").hidden=false;rStatus("");rLog("code gemaakt")}
+      if(R.role==="maker"&&!R.codeShown){R.codeShown=true;$("rCode").textContent=R.code;qrInto($("rQr"),remoteLink(R.code));$("rCodeBox").hidden=false;rStatus("");rLog("code gemaakt")}
       if(d.peers>0)paired();else if(R.everPaired){state("Wachten tot de ander terugkomt…","");}
     }
     else if(d.ev==="peer-joined")paired();
@@ -1117,6 +1134,18 @@ function startSession(role,code,opts={}){
     nieuw:!!opts.nieuw,geldig:opts.geldig||"dag",rejoin:!!opts.rejoin,expires:0});
   connectWS();
 }
+/* QR-codes: link met code, zodat de ander alleen hoeft te scannen */
+const APP_URL=()=>location.origin+location.pathname;
+const remoteLink=c=>APP_URL()+"#gesprek-"+c, listenLink=c=>APP_URL()+"#luister-"+c;
+function qrInto(el,url){try{el.innerHTML=window.qrSvg?qrSvg(url):""}catch(e){el.innerHTML=""}}
+function showQrBig(url,code,hint){qrInto($("qrBig"),url);$("qrCode").textContent=code;$("qrHint").textContent=hint;$("qrModal").hidden=false;$("qrClose").focus()}
+$("qrClose").onclick=()=>{$("qrModal").hidden=true};
+$("qrModal").onclick=e=>{if(e.target===$("qrModal"))$("qrModal").hidden=true};
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("qrModal").hidden)$("qrModal").hidden=true});
+$("rQr").onclick=()=>showQrBig(remoteLink(R.code),R.code,"Scan met de camera van de telefoon. De ander kiest naam en taal en tikt op Deelnemen.");
+$("rLinkCopy").onclick=()=>copy(remoteLink(R.code),rStatus);
+$("bQrBtn").onclick=()=>showQrBig(listenLink(B.code),B.code,"Scan met de camera, kies je taal en tik op Meeluisteren.");
+
 function rNew(){
   if(!rReady())return rCheck();
   store.rValid=$("rValid").value;save();
@@ -1430,7 +1459,7 @@ function bClose(){B.leaving=true;clearTimeout(B.retry);try{B.ws&&B.ws.close(1000
 /* --- spreker --- */
 function bPill(extra){
   const on=B.spk||!!extra;
-  $("bPill").hidden=!on;$("bStop").hidden=!on;$("bLink").hidden=!on;$("bShare").hidden=on;
+  $("bPill").hidden=!on;$("bStop").hidden=!on;$("bLink").hidden=!on;$("bQrBtn").hidden=!on;if(!on)$("qrModal").hidden=true;$("bShare").hidden=on;
   if(B.role==="spreker")$("bJoinBox").hidden=on;   // tijdens delen: meeluister-vak niet nodig
   if(!on)return;
   const t=Object.entries(B.langs),n=t.reduce((a,[,v])=>a+v,0);
@@ -1441,7 +1470,7 @@ $("bShare").onclick=()=>{
   bConnect();bPill("Code maken…");wakeOn();
 };
 $("bStop").onclick=()=>{bClose();bPill();tStatus("Delen gestopt")};
-$("bLink").onclick=()=>copy(location.origin+location.pathname+"#luister-"+B.code,tStatus);
+$("bLink").onclick=()=>copy(listenLink(B.code),tStatus);
 async function shareZin(text,f,t,first){
   if(!B.spk||!B.ws||B.ws.readyState!==1)return;
   const targets=[...new Set(Object.keys(B.langs))].filter(c=>c!==code(f));
@@ -1488,7 +1517,10 @@ document.addEventListener("visibilitychange",()=>{if(document.hidden||!B.role||B
   if(!B.ws||B.ws.readyState>1){B.tries=0;bConnect()}if(B.spk||B.role==="luisteraar")wakeOn()});
 setInterval(()=>{if(B.ws&&B.ws.readyState===1)try{B.ws.send("ping")}catch(e){}},25000);
 /* link met code: #luister-ABC123 opent meteen 'meeluisteren' */
-function hashJoin(){const m=location.hash.match(/^#luister-([A-Z0-9]{6})$/i);if(!m)return;
+function hashJoin(){
+  const g=location.hash.match(/^#gesprek-([A-Z0-9]{6})$/i);
+  if(g){tab("remote");$("rJoinCode").value=g[1].toUpperCase();rStatus("Code ingevuld. Kies je naam en taal en tik op Deelnemen.");$("rJoin").focus();return}
+  const m=location.hash.match(/^#luister-([A-Z0-9]{6})$/i);if(!m)return;
   tab("talk");$("bCode").value=m[1].toUpperCase();bTxt("Kies je taal en tik op Meeluisteren.");$("bLang").focus()}
 window.addEventListener("hashchange",hashJoin);
 
@@ -1607,7 +1639,7 @@ new MutationObserver(fitSoon).observe(document.querySelector(".wrap"),{attribute
 /* 'Meer instellingen' standaard dicht, zodat het gesprek zo veel mogelijk ruimte heeft */
 
 /* ---------- nieuwe versie? (browsers bewaren de pagina soms tot 10 minuten) ---------- */
-const BUILD="20261127-1247";
+const BUILD="20261129-1401";
 async function checkUpdate(){
   try{const t=await (await fetch(location.pathname+"?v="+Date.now(),{cache:"no-store"})).text();
     const m=t.match(/const BUILD="([^"]+)"/);if(m&&m[1]!==BUILD&&m[1]!=="__BUILD__")$("updateWarn").hidden=false}catch(e){}
