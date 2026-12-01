@@ -161,6 +161,17 @@ body.micready:not(.micwait) #micReady{display:block;background:#1f9d55;color:#ff
 .card{border:1px solid var(--line);border-radius:16px;padding:18px;display:grid;gap:12px;align-content:start}
 .card h2{font:700 20px/1.2 "Space Grotesk",sans-serif;margin:0}
 .card p{margin:0;color:var(--mut);font-size:15px}
+.mtmeter{position:relative;height:22px;border-radius:11px;background:var(--soft);border:1px solid var(--line);overflow:hidden}
+.mtmeter i{position:absolute;left:0;top:0;bottom:0;width:0;background:#9aa0a6;transition:width .08s}
+.mtmeter i.on{background:#1f9d55}
+.mtmeter b{position:absolute;top:0;bottom:0;width:2px;background:#e46f2a;left:0}
+.mtrows{display:grid;gap:4px;font-size:14px;margin:0;padding:0;list-style:none}
+.mtrows li span{color:var(--mut)}
+.mtout{display:grid;gap:6px;max-height:30vh;overflow:auto;font-size:15px}
+.mtout p{margin:0;padding:8px 10px;border-radius:10px;background:var(--soft)}
+.mtout small{color:var(--mut);display:block}
+.mtverdict{font-weight:600;padding:10px 12px;border-radius:10px;margin:0}
+.mtverdict.ok{background:#d7f5e3;color:#0c3a22}.mtverdict.bad{background:#fde2d6;color:#6b1d00}
 .qrbox{display:grid;justify-items:center;gap:6px;margin:10px 0 4px}
 .qrbox .qr{width:min(220px,60vw);background:#fff;padding:6px;border-radius:12px;border:1px solid var(--line);cursor:zoom-in}
 .qrbox .qr svg,.qrbig .qr svg{display:block;width:100%;height:auto}
@@ -259,6 +270,23 @@ body.micready:not(.micwait) #micReady{display:block;background:#1f9d55;color:#ff
     <div class="row"><button id="consentNo">Niet akkoord</button><button class="mic" id="consentYes">Akkoord</button></div>
   </div>
 </div>
+<div class="modal" id="micTest" role="dialog" aria-modal="true" aria-labelledby="mtTitle" hidden>
+  <div class="mbox">
+    <h2 id="mtTitle">Microfoon testen</h2>
+    <p>Tik op Start en zeg een paar korte zinnen, met een korte pauze ertussen. Na 30 seconden stopt de test vanzelf.</p>
+    <div class="row"><label>Taal<select id="mtLang" translate="no"></select></label><button class="mic" id="mtGo">Start test</button></div>
+    <div class="mtmeter" aria-hidden="true"><i id="mtBar"></i><b id="mtThr"></b></div>
+    <ul class="mtrows">
+      <li><span>Apparaat:</span> <b id="mtDev" translate="no"></b></li>
+      <li><span>Herkenning:</span> <b id="mtWay"></b></li>
+      <li><span>Microfoon klaar na:</span> <b id="mtStart">–</b></li>
+      <li><span>Achtergrondgeluid / hardste geluid:</span> <b id="mtLvl">–</b></li>
+    </ul>
+    <div class="mtout" id="mtOut" translate="no"></div>
+    <p class="mtverdict" id="mtVerdict" hidden></p>
+    <div class="row"><button id="mtClose">Sluiten</button></div>
+  </div>
+</div>
 <div class="modal" id="qrModal" role="dialog" aria-modal="true" aria-labelledby="qrTitle" hidden>
   <div class="mbox qrbig">
     <h2 id="qrTitle">Scan om mee te doen</h2>
@@ -328,6 +356,7 @@ body.micready:not(.micwait) #micReady{display:block;background:#1f9d55;color:#ff
         <li>Vertel je gesprekspartner dat het gesprek wordt bewaard.</li>
         <li>Onderaan bij <i>Bewaarde teksten</i> kun je bewaren uitzetten en alles op dit toestel wissen.</li>
       </ul></details>
+    <p><button id="mtOpen2">Microfoon testen</button></p>
     <p class="helpfoot">Live Tolk · B-IM Menheerse · versie <span translate="no" id="buildNr"></span></p>
   </div>
 </div>
@@ -361,6 +390,7 @@ body.micready:not(.micwait) #micReady{display:block;background:#1f9d55;color:#ff
           <label class="faceopt"><input type="checkbox" id="face"> Tegenover elkaar (scherm in tweeën)</label>
           <label>Einde beurt na <select id="pause" style="min-height:40px"><option value="1">1 s</option><option value="1.5">1,5 s</option><option value="2">2 s</option><option value="3">3 s</option><option value="4">4 s</option><option value="5">5 s</option></select> stilte</label>
           <label><input type="checkbox" id="auto"> Beurt automatisch naar de ander</label>
+          <button id="mtOpen">Microfoon testen</button>
         </div>
       </details>
     </div>
@@ -550,6 +580,9 @@ const UA=navigator.userAgent;
 /* iPhone/iPad: spraakherkenning werkt daar alleen in Safari (Chrome, Firefox, WhatsApp-browser e.d. niet) */
 const IOS=/iPhone|iPad|iPod/.test(UA)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
 const IOS_OTHER=IOS&&/CriOS|FxiOS|EdgiOS|OPiOS|GSA\/|FBAN|FBAV|Instagram|WhatsApp|Line\//i.test(UA);
+const DEVICE=(/iPad/.test(UA)||(IOS&&!/iPhone|iPod/.test(UA))?"iPad":/iPhone|iPod/.test(UA)?"iPhone":/Android/.test(UA)?"Android":"computer")+
+  " · "+(/CriOS/.test(UA)?"Chrome":/FxiOS|Firefox/.test(UA)?"Firefox":/EdgiOS|Edg\//.test(UA)?"Edge":/SamsungBrowser/.test(UA)?"Samsung":/Chrome/.test(UA)?"Chrome":/Safari/.test(UA)?"Safari":"anders")+
+  ((UA.match(/OS (\d+)_(\d+)/)||UA.match(/Version\/(\d+)\.(\d+)/)||[])[1]&&IOS?" iOS "+(UA.match(/OS (\d+)_(\d+)/)||UA.match(/Version\/(\d+)\.(\d+)/)).slice(1,3).join("."):"");
 const BAD_BROWSER=IOS_OTHER?"Op een iPhone werkt spraakherkenning alleen in Safari.":/SamsungBrowser/i.test(UA)?"Je gebruikt nu Samsung Internet.":/Firefox/i.test(UA)?"Je gebruikt nu Firefox.":(!SR?"":null);
 const ANDROID=/Android/i.test(UA);
 /* Op iPhone/iPad (Safari stopt na de eerste zin) en in browsers zonder spraakherkenning neemt de app
@@ -613,7 +646,7 @@ let MIC_STREAM=null;
    wordt hij wel gesloten (anders klinkt de stem zacht via de oorspeaker). */
 const MIC={stream:null,ctx:null,src:null,idle:null,inUse:false};
 const MIC_WARM_MS=90000;
-function micLive(){return MIC.stream&&MIC.stream.getAudioTracks().some(t=>t.readyState==="live")&&MIC.ctx&&MIC.ctx.state!=="closed"}
+function micLive(){return MIC.stream&&MIC.stream.getAudioTracks().some(t=>t.readyState==="live"&&!t.muted)&&MIC.ctx&&MIC.ctx.state!=="closed"&&MIC.ctx.state!=="interrupted"}
 function micClose(){clearTimeout(MIC.idle);MIC.idle=null;
   try{MIC.src&&MIC.src.disconnect()}catch(e){}try{MIC.ctx&&MIC.ctx.close()}catch(e){}
   try{MIC.stream&&MIC.stream.getTracks().forEach(t=>t.stop())}catch(e){}
@@ -642,9 +675,13 @@ function wavBlob(pcm){
   for(let i=0;i<pcm.length;i++){const x=Math.max(-1,Math.min(1,pcm[i]));v.setInt16(44+i*2,x<0?x*0x8000:x*0x7fff,true)}
   return new Blob([b],{type:"audio/wav"});
 }
+let LAST_STT=null;
 async function transcribe(pcm,lang){
-  try{return await transcribeOnce(pcm,lang,15000)}
-  catch(e){return await transcribeOnce(pcm,lang,20000)}          // één keer opnieuw bij een trage of mislukte server
+  const t0=performance.now(),sec=Math.round(pcm.length/160)/100;let tries=1,t;
+  try{t=await transcribeOnce(pcm,lang,15000)}
+  catch(e){tries=2;t=await transcribeOnce(pcm,lang,20000)}       // één keer opnieuw bij een trage of mislukte server
+  LAST_STT={ms:Math.round(performance.now()-t0),sec,tries,at:Date.now()};
+  return t;
 }
 async function transcribeOnce(pcm,lang,maxMs){
   const base=($("ghUrl").value.trim()||WORKER_URL).replace(/\/+$/,"");
@@ -656,7 +693,7 @@ function makeRecWhisper(lang,continuous,{onFinal,onInterim,onEnd,onDenied}){
   const r={};let ended=false,finishing=false,aborted=false,ctx=null,node=null,src=null,stream=null;
   let chunks=[],pre=[],speaking=false,silentMs=0,segMs=0,loudMs=0,noise=0.008,pending=0,lastShow=0,t0=Date.now();
   const RATE=16000;
-  let got=false;
+  let got=false,gotSignal=false,retried=false;
   const cleanup=()=>{try{node&&(node.onaudioprocess=null);node&&node.disconnect();src&&src.disconnect(node)}catch(e){}
     node=null;if(got){got=false;micRelease()}};
   const done=()=>{if(ended||pending>0||!finishing)return;ended=true;cleanup();if(!aborted)onEnd()};
@@ -676,20 +713,35 @@ function makeRecWhisper(lang,continuous,{onFinal,onInterim,onEnd,onDenied}){
     if(aborted||finishing){finishing=true;cleanup();return done()}
     ctx=m.ctx;src=m.src;stream=m.stream;MIC.lastStartMs=Date.now()-tStart;
     node=ctx.createScriptProcessor(4096,1,1);src.connect(node);node.connect(ctx.destination);
+    const watch=()=>setTimeout(()=>{                             // waakhond: microfoon open maar geen enkel geluid binnen? opnieuw openen
+      if(gotSignal||aborted||finishing||!node)return;
+      logSpeechError("microfoon: geen geluid na 2,5 s"+(retried?" (ook na herstart)":"")+" · ctx "+ctx.state);
+      if(retried)return warn("De microfoon geeft geen geluid. Sluit andere apps die de microfoon gebruiken (bellen, Siri, opnemen) en probeer opnieuw.");
+      const handler=node.onaudioprocess;retried=true;try{node.onaudioprocess=null;node.disconnect()}catch(x){}node=null;got=false;micClose();
+      micAcquire().then(m=>{got=true;if(aborted||finishing){cleanup();return done()}ctx=m.ctx;src=m.src;stream=m.stream;
+        node=ctx.createScriptProcessor(4096,1,1);node.onaudioprocess=handler;src.connect(node);node.connect(ctx.destination);watch()})
+        .catch(err=>logSpeechError("microfoon herstart: "+(err&&err.name)));
+    },2500);
     const ratio=ctx.sampleRate/RATE;
     node.onaudioprocess=e=>{
       if(finishing||aborted)return;
       const inp=e.inputBuffer.getChannelData(0),n=Math.floor(inp.length/ratio),out=new Float32Array(n);
-      let sum=0;for(let i=0;i<n;i++){const x=inp[Math.floor(i*ratio)];out[i]=x;sum+=x*x}
+      let sum=0,peak=0;
+      for(let i=0;i<n;i++){                                      // terug naar 16 kHz: middelen (zuiverder dan samples overslaan)
+        const a=Math.floor(i*ratio),b=Math.max(a+1,Math.floor((i+1)*ratio));let x=0;for(let j=a;j<b;j++)x+=inp[j];x/=(b-a);
+        out[i]=x;sum+=x*x;const ax=x<0?-x:x;if(ax>peak)peak=ax}
       const rms=Math.sqrt(sum/Math.max(1,n)),ms=inp.length/ctx.sampleRate*1000;
-      const loud=rms>Math.max(0.02,noise*4);                    // duidelijk boven het achtergrondgeluid
+      if(peak>0)gotSignal=true;
+      const thr=Math.max(0.02,noise*4),loud=rms>thr;             // duidelijk boven het achtergrondgeluid
+      if(MIC.onLevel)try{MIC.onLevel({rms,noise,thr,speaking:speaking||loud,peak})}catch(x){}
       if(loud){if(!speaking){speaking=true;chunks.push(...pre);pre=[]}silentMs=0;loudMs+=ms}
       else{silentMs+=ms;if(!speaking)noise=noise*0.95+rms*0.05}
-      if(speaking){chunks.push(out);segMs+=ms}else{pre.push(out);if(pre.length>4)pre.shift()}   // klein stukje vóór de spraak bewaren
+      if(speaking){chunks.push(out);segMs+=ms}else{pre.push(out);if(pre.length>6)pre.shift()}   // klein stukje vóór de spraak bewaren
       if(speaking&&silentMs>900)sendSeg();                        // zin klaar na korte stilte
       else if(segMs>25000)sendSeg();                             // lange zin opknippen
       if(Date.now()-lastShow>400){lastShow=Date.now();onInterim(speaking||pending?"…":"")}
     };
+    watch();
     if($("warn").textContent===MIC_WARN)$("warn").style.display="none";
   }).catch(err=>{logSpeechError("microfoon: "+(err&&err.name));if(!aborted){warn(MIC_WARN);onDenied()}ended=true});
   r.finish=()=>{if(finishing)return;finishing=true;if(speaking||chunks.length)sendSeg();chunks=[];done();
@@ -846,6 +898,8 @@ function keepSummary(){const el=document.getElementById("keepSum");if(el)el.text
 function keepRecord(r){
   if(!store.chk||store.chk.keepOn===false)return;
   r.tijd=new Date().toISOString();
+  if(!r.apparaat)r.apparaat=DEVICE;
+  if(LAST_STT&&Date.now()-LAST_STT.at<8000&&r.modus!=="fout"&&r.modus!=="verbinding"&&r.spraakherkenning_ms==null){r.spraakherkenning_ms=LAST_STT.ms;r.opname_s=LAST_STT.sec;if(LAST_STT.tries>1)r.pogingen=LAST_STT.tries;LAST_STT=null}
   if(typeof r.herkenning==="number")r.herkenning=Math.round(r.herkenning*100)/100;else delete r.herkenning;
   kept.push(r);if(kept.length>KEEP_MAX){const cut=kept.length-KEEP_MAX;kept=kept.slice(cut);store.ghSent=Math.max(0,(store.ghSent||0)-cut);save()}
   try{localStorage.setItem(KEEP_KEY,JSON.stringify(kept))}catch(e){kept.splice(0,Math.ceil(kept.length/4));try{localStorage.setItem(KEEP_KEY,JSON.stringify(kept))}catch(x){}}
@@ -1145,6 +1199,60 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("qrModal").hidde
 $("rQr").onclick=()=>showQrBig(remoteLink(R.code),R.code,"Scan met de camera van de telefoon. De ander kiest naam en taal en tikt op Deelnemen.");
 $("rLinkCopy").onclick=()=>copy(remoteLink(R.code),rStatus);
 $("bQrBtn").onclick=()=>showQrBig(listenLink(B.code),B.code,"Scan met de camera, kies je taal en tik op Meeluisteren.");
+
+/* ---------- MICROFOONTEST: niveau, starttijd, herkenning en een oordeel; resultaat gaat mee in de bewaarde teksten ---------- */
+const sec1=x=>(x/1000).toFixed(1).replace(".",",")+" s";
+const MT={rec:null,t0:0,first:0,max:0,noise:0,thr:0.02,frames:0,loudFrames:0,res:[],timer:null,denied:false,interimAt:0};
+function mtOpen(){stopConv();stopTalk(true);rMic(false,true);hush();$("help").hidden=true;
+  $("mtLang").innerHTML=opts((people[0]&&people[0].lang)||"nl-NL");$("mtDev").textContent=DEVICE;
+  $("mtWay").textContent=USE_WHISPER?"opname → server (Whisper)":SR?"ingebouwd in de browser":"niet beschikbaar in deze browser";
+  $("micTest").hidden=false;$("mtGo").focus()}
+function mtSet(running){$("mtGo").textContent=running?"Stop test":"Start test";$("mtGo").classList.toggle("on",running)}
+function mtStart(){
+  if(MT.rec)return mtStop();
+  Object.assign(MT,{t0:performance.now(),first:0,max:0,noise:0,frames:0,loudFrames:0,res:[],denied:false,interimAt:0});
+  $("mtOut").innerHTML="";$("mtVerdict").hidden=true;$("mtStart").textContent="bezig…";$("mtLvl").textContent="–";$("mtBar").style.width="0";
+  const lang=$("mtLang").value;
+  MIC.onLevel=l=>{
+    if(!MT.first){MT.first=performance.now();$("mtStart").textContent=sec1(MT.first-MT.t0)}
+    MT.frames++;if(l.rms>MT.max)MT.max=l.rms;MT.noise=l.noise;MT.thr=l.thr;if(l.rms>l.thr)MT.loudFrames++;
+    $("mtBar").style.width=Math.min(100,l.rms*400)+"%";$("mtBar").classList.toggle("on",l.rms>l.thr);
+    $("mtThr").style.left=Math.min(100,l.thr*400)+"%";
+    $("mtLvl").textContent=Math.round(l.noise*1000)+" / "+Math.round(MT.max*1000);
+  };
+  const add=(t,info)=>{const p=document.createElement("p");p.textContent=t;const sm=document.createElement("small");sm.textContent=info;p.appendChild(sm);$("mtOut").appendChild(p);p.scrollIntoView({block:"nearest"})};
+  MT.rec=makeRec(lang,true,{
+    onFinal:t=>{const st=LAST_STT;const info=st?`herkend in ${sec1(st.ms)} · opname ${sec1(st.sec*1000)}${st.tries>1?" · 2e poging":""}`:"herkend";
+      if($("mtStart").textContent==="bezig…")$("mtStart").textContent=sec1(performance.now()-MT.t0)+" (eerste zin)";MT.res.push({t,ms:st?st.ms:null});add(t,info)},
+    onInterim:it=>{if(it&&!MT.interimAt){MT.interimAt=performance.now();if(!USE_WHISPER&&$("mtStart").textContent==="bezig…")$("mtStart").textContent=sec1(MT.interimAt-MT.t0)+" (eerste woorden)"}},
+    onEnd:()=>{if(MT.rec)mtStop(true)},
+    onDenied:()=>{MT.denied=true;mtStop(true)}});
+  if(!MT.rec){$("mtVerdict").textContent="Spraakherkenning is in deze browser niet beschikbaar.";$("mtVerdict").className="mtverdict bad";$("mtVerdict").hidden=false;return}
+  mtSet(true);clearTimeout(MT.timer);MT.timer=setTimeout(()=>mtStop(),30000);
+}
+function mtStop(ended){
+  clearTimeout(MT.timer);const r=MT.rec;MT.rec=null;mtSet(false);
+  if(r&&!ended)try{r.finish()}catch(e){}
+  setTimeout(mtVerdict,USE_WHISPER&&!ended?3500:300);              // even wachten op de laatste zin van de server
+}
+function mtVerdict(){
+  MIC.onLevel=null;
+  const n=MT.res.length,avg=n&&MT.res.filter(r=>r.ms).length?MT.res.filter(r=>r.ms).reduce((a,r)=>a+r.ms,0)/MT.res.filter(r=>r.ms).length:0;
+  let ok=false,v;
+  if(MT.denied)v="Geen toegang tot de microfoon. Sta de microfoon toe (iPhone: Instellingen › Safari › Microfoon) en probeer opnieuw.";
+  else if(USE_WHISPER&&(!MT.frames||MT.max===0))v="De microfoon geeft geen geluid door. Sluit andere apps die de microfoon gebruiken en herlaad de pagina.";
+  else if(USE_WHISPER&&MT.max<MT.thr)v="Het geluid is te zacht: er is geen spraak gehoord. Spreek dichter bij de telefoon (onderkant) en harder.";
+  else if(USE_WHISPER&&MT.noise>0.03&&!n)v="Er is veel achtergrondgeluid; spraak valt daardoor weg. Ga op een rustiger plek staan of houd de telefoon dichter bij je mond.";
+  else if(!n)v="Er is geluid gehoord, maar geen tekst herkend. Probeer duidelijke, korte zinnen met een korte pauze ertussen, en controleer de gekozen taal.";
+  else{ok=true;v=`De microfoon werkt goed: ${n} ${n===1?"zin":"zinnen"} herkend`+(avg?`; de server deed er gemiddeld ${sec1(avg)} over.`:".")+(USE_WHISPER&&MT.noise>0.03?" Let op: veel achtergrondgeluid.":"")}
+  $("mtVerdict").textContent=v;$("mtVerdict").className="mtverdict "+(ok?"ok":"bad");$("mtVerdict").hidden=false;
+  keepRecord({modus:"mictest",van:$("mtLang").value,gesproken:MT.res.map(r=>r.t).join(" | "),vertaling:v,
+    microfoon_start_ms:MT.first?Math.round(MT.first-MT.t0):null,achtergrond:Math.round(MT.noise*1000),max:Math.round(MT.max*1000),
+    herkend:n,gem_herkenning_ms:avg?Math.round(avg):null,methode:USE_WHISPER?"whisper":"browser"});
+  if(store.chk&&store.chk.keepOn!==false)ghSend(true);
+}
+$("mtGo").onclick=mtStart;$("mtOpen").onclick=mtOpen;$("mtOpen2").onclick=mtOpen;
+$("mtClose").onclick=()=>{if(MT.rec)mtStop();$("micTest").hidden=true};
 
 function rNew(){
   if(!rReady())return rCheck();
@@ -1639,7 +1747,7 @@ new MutationObserver(fitSoon).observe(document.querySelector(".wrap"),{attribute
 /* 'Meer instellingen' standaard dicht, zodat het gesprek zo veel mogelijk ruimte heeft */
 
 /* ---------- nieuwe versie? (browsers bewaren de pagina soms tot 10 minuten) ---------- */
-const BUILD="20261129-1401";
+const BUILD="20261201-1413";
 async function checkUpdate(){
   try{const t=await (await fetch(location.pathname+"?v="+Date.now(),{cache:"no-store"})).text();
     const m=t.match(/const BUILD="([^"]+)"/);if(m&&m[1]!==BUILD&&m[1]!=="__BUILD__")$("updateWarn").hidden=false}catch(e){}
