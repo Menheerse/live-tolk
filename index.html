@@ -172,6 +172,17 @@ body.micready:not(.micwait) #micReady{display:block;background:#1f9d55;color:#ff
 .mtout small{color:var(--mut);display:block}
 .mtverdict{font-weight:600;padding:10px 12px;border-radius:10px;margin:0}
 .mtverdict.ok{background:#d7f5e3;color:#0c3a22}.mtverdict.bad{background:#fde2d6;color:#6b1d00}
+/* OBS-ondertitels: transparante pagina met alleen de vertaalde regels */
+html.obs,html.obs body{background:transparent!important;overflow:hidden}
+html.obs body>*:not(#obsView){display:none!important}
+#obsView{display:none}
+html.obs #obsView{display:flex;flex-direction:column;justify-content:flex-end;position:fixed;inset:0;padding:3vh 5vw;gap:.25em;
+  font:700 var(--obs-size,5.2vh)/1.25 Inter,system-ui,sans-serif;color:#fff;text-align:center;pointer-events:none}
+#obsView p{margin:0;padding:.08em .45em;align-self:center;max-width:100%;
+  text-shadow:0 0 .12em #000,0 0 .12em #000,.05em .05em .1em #000;transition:opacity .4s}
+#obsView.box p{background:#000b;border-radius:.25em;text-shadow:none}
+#obsView p.old{opacity:.75}
+#obsView p.state{font-size:.5em;opacity:.8}
 .qrbox{display:grid;justify-items:center;gap:6px;margin:10px 0 4px}
 .qrbox .qr{width:min(220px,60vw);background:#fff;padding:6px;border-radius:12px;border:1px solid var(--line);cursor:zoom-in}
 .qrbox .qr svg,.qrbig .qr svg{display:block;width:100%;height:auto}
@@ -285,6 +296,22 @@ body.micready:not(.micwait) #micReady{display:block;background:#1f9d55;color:#ff
     <div class="mtout" id="mtOut" translate="no"></div>
     <p class="mtverdict" id="mtVerdict" hidden></p>
     <div class="row"><button id="mtClose">Sluiten</button></div>
+  </div>
+</div>
+<div id="obsView" aria-live="polite"></div>
+<div class="modal" id="obsModal" role="dialog" aria-modal="true" aria-labelledby="obsTitle" hidden>
+  <div class="mbox">
+    <h2 id="obsTitle">Ondertitels in OBS Studio</h2>
+    <p>Zet de vertaling als ondertitel over je beeld (camera, bodycam, presentatie). Kies de taal en kopieer de link.</p>
+    <div class="row"><label>Taal ondertitels<select id="obsLang" translate="no"></select></label><label>Regels<select id="obsLines"><option>1</option><option selected>2</option><option>3</option></select></label><label><input type="checkbox" id="obsBox"> Zwart vlak</label></div>
+    <input type="text" id="obsUrl" readonly translate="no" style="width:100%">
+    <div class="row"><button class="mic" id="obsCopy">Kopieer link</button><button id="obsClose">Sluiten</button></div>
+    <ol style="margin:0;padding-left:20px;font-size:15px;display:grid;gap:4px">
+      <li>OBS: Bronnen › <b>+</b> › <b>Browser</b>.</li>
+      <li>Plak de link bij URL. Breedte 1920, hoogte 1080.</li>
+      <li>Laat de bron bovenaan staan, boven je camerabeeld.</li>
+      <li>De ondertitels verschijnen zodra de spreker praat. De link blijft de hele geldigheid van de code werken.</li>
+    </ol>
   </div>
 </div>
 <div class="modal" id="qrModal" role="dialog" aria-modal="true" aria-labelledby="qrTitle" hidden>
@@ -491,6 +518,7 @@ body.micready:not(.micwait) #micReady{display:block;background:#1f9d55;color:#ff
       <button id="bShare" class="sharebtn"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2"/><path d="M8.5 8.5a5 5 0 0 0 0 7M15.5 8.5a5 5 0 0 1 0 7M5.6 5.6a9 9 0 0 0 0 12.8M18.4 5.6a9 9 0 0 1 0 12.8"/></svg>Luisteraars laten meeluisteren</button>
       <span class="pill" id="bPill" hidden></span>
       <button id="bQrBtn" hidden>QR-code tonen</button>
+      <button id="bObsBtn" hidden>OBS-ondertitels</button>
       <button id="bLink" hidden>Kopieer link</button>
       <button id="bStop" hidden>Stop delen</button>
     </div>
@@ -896,7 +924,7 @@ let kept=[];try{kept=JSON.parse(localStorage.getItem(KEEP_KEY)||"[]")}catch(e){}
 const keepStatus=t=>{const el=document.getElementById("keepStatus");if(el)el.textContent=t};
 function keepSummary(){const el=document.getElementById("keepSum");if(el)el.textContent=`Bewaarde teksten (${kept.length})`}
 function keepRecord(r){
-  if(!store.chk||store.chk.keepOn===false)return;
+  if(!store.chk||store.chk.keepOn===false||OBS)return;
   r.tijd=new Date().toISOString();
   if(!r.apparaat)r.apparaat=DEVICE;
   if(LAST_STT&&Date.now()-LAST_STT.at<8000&&r.modus!=="fout"&&r.modus!=="verbinding"&&r.spraakherkenning_ms==null){r.spraakherkenning_ms=LAST_STT.ms;r.opname_s=LAST_STT.sec;if(LAST_STT.tries>1)r.pogingen=LAST_STT.tries;LAST_STT=null}
@@ -1254,6 +1282,28 @@ function mtVerdict(){
 $("mtGo").onclick=mtStart;$("mtOpen").onclick=mtOpen;$("mtOpen2").onclick=mtOpen;
 $("mtClose").onclick=()=>{if(MT.rec)mtStop();$("micTest").hidden=true};
 
+/* ---------- OBS STUDIO: ondertitelpagina #obs-CODE-taal-regels[-box] ---------- */
+const obsLink=()=>APP_URL()+"#obs-"+B.code+"-"+code($("obsLang").value)+"-"+$("obsLines").value+($("obsBox").checked?"-box":"");
+function obsUpd(){$("obsUrl").value=obsLink()}
+$("bObsBtn").onclick=()=>{const t=Object.keys(B.langs||{})[0];$("obsLang").innerHTML=opts(LANGS.find(x=>code(x[0])===t)?LANGS.find(x=>code(x[0])===t)[0]:$("to").value);obsUpd();$("obsModal").hidden=false;$("obsCopy").focus()};
+["obsLang","obsLines","obsBox"].forEach(id=>$(id).onchange=obsUpd);
+$("obsCopy").onclick=()=>copy(obsLink(),tStatus);$("obsClose").onclick=()=>{$("obsModal").hidden=true};
+var OBS=null;   // var: wordt al eerder gelezen (opslaan, update)
+function obsRender(){
+  const L=B.lines.slice(-OBS.n);const v=$("obsView");
+  v.innerHTML=L.length?L.map((l,i)=>`<p${i<L.length-1?' class="old"':""}>${esc(l.text)}</p>`).join(""):(OBS.state?`<p class="state">${esc(OBS.state)}</p>`:"");
+  clearTimeout(OBS.fade);OBS.fade=setTimeout(()=>{B.lines=[];obsRender()},OBS.holdMs);      // na stilte de ondertitels weghalen
+}
+function obsStart(m){
+  OBS={n:+m[3]||2,holdMs:12000,state:"",fade:null};
+  document.documentElement.classList.add("obs");if(m[4])$("obsView").classList.add("box");
+  $("consent").hidden=true;$("lSpeak").checked=false;
+  const full=(LANGS.find(x=>code(x[0])===m[2].toLowerCase())||["nl-NL"])[0];
+  if(!store.device){store.device=Math.random().toString(36).slice(2,8);save()}
+  Object.assign(B,{role:"luisteraar",code:m[1].toUpperCase(),lang:full,nieuw:false,tries:0,fatal:null,leaving:false,lines:[],seen:new Set()});
+  OBS.state="Ondertitels "+name(full)+" · code "+B.code+" · wachten op spreker";obsRender();bConnect();
+}
+
 function rNew(){
   if(!rReady())return rCheck();
   store.rValid=$("rValid").value;save();
@@ -1567,7 +1617,7 @@ function bClose(){B.leaving=true;clearTimeout(B.retry);try{B.ws&&B.ws.close(1000
 /* --- spreker --- */
 function bPill(extra){
   const on=B.spk||!!extra;
-  $("bPill").hidden=!on;$("bStop").hidden=!on;$("bLink").hidden=!on;$("bQrBtn").hidden=!on;if(!on)$("qrModal").hidden=true;$("bShare").hidden=on;
+  $("bPill").hidden=!on;$("bStop").hidden=!on;$("bLink").hidden=!on;$("bQrBtn").hidden=!on;$("bObsBtn").hidden=!on;if(!on)$("qrModal").hidden=true;$("bShare").hidden=on;
   if(B.role==="spreker")$("bJoinBox").hidden=on;   // tijdens delen: meeluister-vak niet nodig
   if(!on)return;
   const t=Object.entries(B.langs),n=t.reduce((a,[,v])=>a+v,0);
@@ -1587,7 +1637,7 @@ async function shareZin(text,f,t,first){
   try{B.ws.send(JSON.stringify({t:"zin",id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),text,from:f,tr}))}catch(e){}
 }
 /* --- luisteraar --- */
-function lState(t,c=""){$("lState").className="pill "+c;$("lState").lastElementChild.textContent=t}
+function lState(t,c=""){if(OBS){OBS.state=c==="ok"?"":t;if(!B.lines.length)obsRender()}$("lState").className="pill "+c;$("lState").lastElementChild.textContent=t}
 function bShowListen(on){$("listenView").hidden=!on;$("speakView").hidden=on;$("bJoinBox").hidden=on;fitSoon()}
 function renderListen(){
   const orig=$("lOrig").checked;
@@ -1599,6 +1649,7 @@ async function onZin(d){
   const mine=code(B.lang);let text=d.tr&&d.tr[mine];
   if(!text)text=code(d.from||"")===mine?d.text:await translate(String(d.text||""),String(d.from||"nl-NL"),B.lang,{who:"toespraak"});
   B.lines.push({text:String(text),orig:String(d.text||"")});if(B.lines.length>300)B.lines.shift();
+  if(OBS){OBS.state="";return obsRender()}
   renderListen();lState("Live – de spreker is verbonden","ok");
   if($("lSpeak").checked){
     if(B.waiting>2)return;                      // achter? sla voorlezen over om bij te blijven
@@ -1626,6 +1677,8 @@ document.addEventListener("visibilitychange",()=>{if(document.hidden||!B.role||B
 setInterval(()=>{if(B.ws&&B.ws.readyState===1)try{B.ws.send("ping")}catch(e){}},25000);
 /* link met code: #luister-ABC123 opent meteen 'meeluisteren' */
 function hashJoin(){
+  const o=location.hash.match(/^#obs-([A-Z0-9]{6})-([a-z]{2,3})(?:-(\d))?(-box)?$/i);
+  if(o){if(!OBS)obsStart(o);return}
   const g=location.hash.match(/^#gesprek-([A-Z0-9]{6})$/i);
   if(g){tab("remote");$("rJoinCode").value=g[1].toUpperCase();rStatus("Code ingevuld. Kies je naam en taal en tik op Deelnemen.");$("rJoin").focus();return}
   const m=location.hash.match(/^#luister-([A-Z0-9]{6})$/i);if(!m)return;
@@ -1747,10 +1800,10 @@ new MutationObserver(fitSoon).observe(document.querySelector(".wrap"),{attribute
 /* 'Meer instellingen' standaard dicht, zodat het gesprek zo veel mogelijk ruimte heeft */
 
 /* ---------- nieuwe versie? (browsers bewaren de pagina soms tot 10 minuten) ---------- */
-const BUILD="20261201-1413";
+const BUILD="20261201-1427";
 async function checkUpdate(){
   try{const t=await (await fetch(location.pathname+"?v="+Date.now(),{cache:"no-store"})).text();
-    const m=t.match(/const BUILD="([^"]+)"/);if(m&&m[1]!==BUILD&&m[1]!=="__BUILD__")$("updateWarn").hidden=false}catch(e){}
+    const m=t.match(/const BUILD="([^"]+)"/);if(m&&m[1]!==BUILD&&m[1]!=="__BUILD__"){if(OBS)return location.reload();$("updateWarn").hidden=false}}catch(e){}
 }
 $("updateBtn").onclick=()=>location.reload();
 setTimeout(checkUpdate,3000);setInterval(checkUpdate,120000);
