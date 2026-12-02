@@ -139,6 +139,70 @@ async function deeplTranslate(env, text, source, target) {
   return { status: 200, text: j.translations?.[0]?.text ?? "", woordenlijst: !!body.glossary_id };
 }
 
+/* ---------- werkinstructie ---------- */
+const INSTR_MODELS = ["@cf/meta/llama-3.3-70b-instruct-fp8-fast", "@cf/meta/llama-3.1-8b-instruct-fast"];
+const INSTR_SCHEMA = {
+  type: "object",
+  properties: {
+    titel: { type: "string" }, doel: { type: "string" }, locatie: { type: "string" }, gereed: { type: "string" },
+    materiaal: { type: "array", items: { type: "string" } },
+    veiligheid: { type: "array", items: { type: "string" } },
+    stappen: { type: "array", items: { type: "object", properties: { tekst: { type: "string" }, tijd: { type: "string" }, foto: { type: "integer" } }, required: ["tekst"] } },
+    aandacht: { type: "array", items: { type: "string" } },
+    twijfel: { type: "array", items: { type: "string" } },
+    niet_besproken: { type: "array", items: { type: "string" } },
+  },
+  required: ["titel", "stappen"],
+};
+function instrPrompt(taal) {
+  return `Je maakt van een vertaald gesprek op een bouwplaats een korte, praktische werkinstructie in het ${taal}.
+Regels:
+- Gebruik ALLEEN wat in het gesprek gezegd is. Verzin niets: geen maten, materialen, PBM of tijden die niet genoemd zijn.
+- Laat groeten, herhalingen, stopwoorden, half verstaanbare zinnen en praat die niet over het werk gaat weg.
+- Sorteer: materiaal -> "materiaal"; helm, handschoenen, afzetting, kraan, gevaar -> "veiligheid"; wat iemand moet doen -> "stappen"; afspraken, controles, deadlines -> "aandacht" of "gereed".
+- Zet de stappen in de volgorde waarin het werk gedaan moet worden, niet in de volgorde van het gesprek. Voeg een vraag en het antwoord erop samen tot één stap.
+- Geef bij elke stap de tijd ("tijd") van de zin waar hij vandaan komt.
+- Er zijn foto's met een nummer en een tijd. Zet bij een stap "foto": dat nummer als die foto bij die stap hoort (zelfde onderwerp, rond dezelfde tijd, of "zie foto"). Anders laat "foto" weg.
+- Spreken mensen elkaar tegen (bijvoorbeeld twee verschillende maten), kies dan niet zelf: noem beide in "twijfel".
+- Noem in "niet_besproken" kort wat voor een complete instructie ontbreekt (bijvoorbeeld PBM, afmetingen, wie controleert). Maximaal 4 punten.
+- Korte zinnen in de gebiedende wijs ("Leg ...", "Controleer ..."). Laat een veld leeg ("" of []) als er niets over gezegd is.
+- "titel": de werkzaamheid in maximaal 8 woorden. Antwoord alleen met JSON volgens het schema.`;
+}
+async function makeInstruction(env, q) {
+  const taal = String(q.taal || "Nederlands").slice(0, 40);
+  const regels = (Array.isArray(q.regels) ? q.regels : []).slice(0, 400).map(r => ({
+    t: String(r.t || "").slice(0, 8), wie: String(r.wie || "").slice(0, 40), tekst: String(r.tekst || "").slice(0, 600),
+  })).filter(r => r.tekst);
+  if (regels.length < 1) return { status: 400, body: { fout: "Geen gesprek" } };
+  const fotos = (Array.isArray(q.fotos) ? q.fotos : []).slice(0, 20).map((f, i) => `Foto ${i + 1} om ${String(f.t || "").slice(0, 8)} van ${String(f.wie || "").slice(0, 40)}`);
+  let gesprek = regels.map(r => `[${r.t}] ${r.wie}: ${r.tekst}`).join("\n");
+  if (gesprek.length > 24000) gesprek = gesprek.slice(-24000);
+  const user = `Gesprek:\n${gesprek}\n\n${fotos.length ? "Foto's:\n" + fotos.join("\n") : "Geen foto's."}`;
+  let lastErr = "";
+  for (const model of INSTR_MODELS) {
+    try {
+      const out = await env.AI.run(model, {
+        messages: [{ role: "system", content: instrPrompt(taal) }, { role: "user", content: user }],
+        response_format: { type: "json_schema", json_schema: INSTR_SCHEMA },
+        max_tokens: 2048, temperature: 0.2,
+      });
+      let r = out && out.response;
+      if (typeof r === "string") { const m = r.match(/\{[\s\S]*\}/); r = m ? JSON.parse(m[0]) : null; }
+      if (!r || typeof r !== "object" || !Array.isArray(r.stappen)) { lastErr = "geen geldige instructie"; continue; }
+      const arr = v => (Array.isArray(v) ? v : []).map(x => String(x || "").trim()).filter(Boolean).slice(0, 30);
+      return { status: 200, body: {
+        titel: String(r.titel || "Werkinstructie").slice(0, 120), doel: String(r.doel || "").slice(0, 500),
+        locatie: String(r.locatie || "").slice(0, 120), gereed: String(r.gereed || "").slice(0, 120),
+        materiaal: arr(r.materiaal), veiligheid: arr(r.veiligheid), aandacht: arr(r.aandacht), twijfel: arr(r.twijfel), niet_besproken: arr(r.niet_besproken),
+        stappen: r.stappen.slice(0, 40).map(st => ({ tekst: String((st && st.tekst) || "").slice(0, 500), tijd: String((st && st.tijd) || "").slice(0, 8),
+          foto: Number.isInteger(st && st.foto) && st.foto >= 1 && st.foto <= fotos.length ? st.foto : null })).filter(st => st.tekst),
+        model,
+      } };
+    } catch (e) { lastErr = String(e && e.message || e).slice(0, 200); }
+  }
+  return { status: 502, body: { fout: "Taalmodel gaf geen antwoord", detail: lastErr } };
+}
+
 const HALLUCINATION = /^(thank you( (so|very) much)?( for watching)?|thanks( for watching)?|bye( bye)?|you|hello\??|okay\??|but|and out|so|um+|uh+|hmm+|subtitles by.*|ondertiteling.*|ondertiteld door.*|bedankt voor het kijken.*|dank je wel( voor het kijken)?|tot de volgende keer.*|amara\.org.*|\.+|…|♪+)[.!?…]*$/i;
 const MAX_BODY = 200_000;   // bytes per verzending
 const MAX_ITEMS = 200;      // zinnen per verzending
@@ -226,6 +290,14 @@ export default {
     }
 
     /* ---- vertalen via DeepL ---- */
+    /* ---- gesprek → werkinstructie (taalmodel via Workers AI) ---- */
+    if (new URL(request.url).pathname.replace(/\/+$/, "") === "/instructie") {
+      if (!env.AI) return reply(501, { fout: "Workers AI niet ingesteld" });
+      let q;
+      try { q = JSON.parse(await request.text()); } catch { return reply(400, { fout: "Geen geldige JSON" }); }
+      const res = await makeInstruction(env, q);
+      return reply(res.status, res.body);
+    }
     if (new URL(request.url).pathname.replace(/\/+$/, "") === "/translate") {
       if (!env.DEEPL_KEY) return reply(501, { fout: "DeepL niet ingesteld (DEEPL_KEY)" });
       let q;

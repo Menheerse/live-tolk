@@ -183,6 +183,21 @@ html.obs #obsView{display:flex;flex-direction:column;justify-content:flex-end;po
 #obsView.box p{background:#000b;border-radius:.25em;text-shadow:none}
 #obsView p.old{opacity:.75}
 #obsView p.state{font-size:.5em;opacity:.8}
+.savebtn{border-color:#0e2f45;font-weight:600}
+.svpick{display:grid;gap:10px}
+.svpick button{text-align:left;padding:14px 16px;border-radius:14px;display:grid;gap:2px}
+.svpick button b{font-size:17px}.svpick button span{font-size:14px;color:var(--mut);font-weight:400}
+.svlangs{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.svlangs button{padding:4px 12px;border-radius:999px;font-size:14px}
+.svlangs button.on{background:#0e2f45;color:#fff;border-color:#0e2f45}
+.svprev{border:1px solid var(--line);border-radius:12px;padding:12px 14px;max-height:52vh;overflow:auto;font-size:15px;line-height:1.45;background:var(--bg)}
+.svprev h3{margin:0 0 4px;font-size:19px}.svprev h4{margin:12px 0 4px;font-size:15px}
+.svprev ul,.svprev ol{margin:0;padding-left:22px}
+.svprev [contenteditable]{outline:none;border-radius:4px}.svprev [contenteditable]:focus{background:#fff8d6;color:#222}
+.svprev .warn{background:#fff3cd;color:#5a4300;border-radius:8px;padding:6px 10px;margin-top:10px}
+.svprev .tm{color:var(--mut);font-size:12px;margin-left:4px}
+.svprev img{max-width:160px;max-height:120px;border-radius:8px;display:block;margin:4px 0}
+.svprev .vl{margin:0 0 8px}.svprev .vl small{color:var(--mut);display:block}
 .qrbox{display:grid;justify-items:center;gap:6px;margin:10px 0 4px}
 .qrbox .qr{width:min(220px,60vw);background:#fff;padding:6px;border-radius:12px;border:1px solid var(--line);cursor:zoom-in}
 .qrbox .qr svg,.qrbig .qr svg{display:block;width:100%;height:auto}
@@ -299,6 +314,23 @@ html.obs #obsView{display:flex;flex-direction:column;justify-content:flex-end;po
   </div>
 </div>
 <div id="obsView" aria-live="polite"></div>
+<div class="modal" id="saveM" role="dialog" aria-modal="true" aria-labelledby="svTitle" hidden>
+  <div class="mbox">
+    <h2 id="svTitle">Opslaan</h2>
+    <div id="svPick" class="svpick">
+      <button id="svInstr"><b>Werkinstructie</b><span>Wat er gedaan moet worden, onder vaste kopjes. Groeten en herhalingen gaan eruit.</span></button>
+      <button id="svVerslag"><b>Gespreksverslag</b><span>Het hele gesprek met vertalingen en foto's.</span></button>
+    </div>
+    <p class="status" id="svBusy" hidden></p>
+    <div id="svView" hidden style="display:grid;gap:10px">
+      <div class="svlangs" id="svLangs"></div>
+      <small id="svHint" style="color:var(--mut)">Tik in de tekst om iets te verbeteren.</small>
+      <div class="svprev" id="svPrev"></div>
+      <div class="row"><button class="mic" id="svShare">Delen als PDF</button><button id="svBack">Terug</button></div>
+    </div>
+    <div class="row"><button id="svClose">Sluiten</button></div>
+  </div>
+</div>
 <div class="modal" id="obsModal" role="dialog" aria-modal="true" aria-labelledby="obsTitle" hidden>
   <div class="mbox">
     <h2 id="obsTitle">Ondertitels in OBS Studio</h2>
@@ -349,6 +381,16 @@ html.obs #obsView{display:flex;flex-direction:column;justify-content:flex-end;po
         <li>De vertaling verschijnt in het gesprek en wordt voorgelezen (vinkje <i>Vertaling voorlezen</i>).</li>
         <li><i>Tegenover elkaar</i>: het scherm in tweeën, de bovenste helft gedraaid voor wie aan de overkant zit.</li>
         <li><i>Einde beurt na … stilte</i>: hoe lang je mag pauzeren voordat je beurt klaar is.</li>
+      </ol></details>
+    <details data-h="save"><summary>Opslaan – werkinstructie of verslag als PDF</summary>
+      <ol>
+        <li>Tik na een gesprek of toespraak op <b>Opslaan</b> (bij Gesprek, Op afstand en Toespraak).</li>
+        <li>Kies <b>Werkinstructie</b>: de app haalt uit het gesprek wat er gedaan moet worden en zet het onder vaste kopjes (materiaal, veiligheid, stappen, aandachtspunten). Groeten en herhalingen gaan eruit; foto's komen bij de juiste stap.</li>
+        <li>Of kies <b>Gespreksverslag</b>: het hele gesprek met vertalingen en foto's, zonder iets weg te laten.</li>
+        <li><b>Controleer</b> het voorbeeld en tik in de tekst om iets te verbeteren. Gele punten zijn <i>twijfel</i> of <i>niet besproken</i>: daar is niets verzonnen, vul het zelf aan of vraag het na.</li>
+        <li>Kies de <b>talen</b>: iedere taal komt op eigen pagina's in de PDF.</li>
+        <li>Tik op <b>Delen als PDF</b> en kies WhatsApp, mail of Bestanden. Op een computer wordt de PDF gedownload.</li>
+        <li>Er wordt niets vanzelf verstuurd of bewaard; de PDF staat alleen waar jij hem naartoe stuurt. Laat een vertaling bij twijfel nalezen.</li>
       </ol></details>
     <details data-h="remote"><summary>Op afstand – ieder een eigen telefoon</summary>
       <ol>
@@ -428,6 +470,7 @@ html.obs #obsView{display:flex;flex-direction:column;justify-content:flex-end;po
     <div class="facing" id="facing" hidden></div>
     <div class="opts">
       <button id="cStop">Stop luisteren</button>
+      <button id="cSave" class="savebtn">Opslaan</button>
       <button id="cCopy">Kopieer gesprek</button>
       <button id="cClear">Wis gesprek</button>
       <span class="status" id="cStatus">Kies talen en druk op een sprekersknop</span>
@@ -468,7 +511,8 @@ html.obs #obsView{display:flex;flex-direction:column;justify-content:flex-end;po
         <span class="pill" id="rState"><i></i><span>Verbinden…</span></span>
         <label><input type="checkbox" id="rSpeak" checked> Vertaling voorlezen</label>
         <span class="pill" id="rCodePill" hidden></span>
-        <button id="rLeave" style="margin-left:auto">Gesprek beëindigen</button>
+        <button id="rSave" class="savebtn" style="margin-left:auto">Opslaan</button>
+        <button id="rLeave">Gesprek beëindigen</button>
       </div>
       <div class="lost" id="rLost" hidden>
         <p id="rLostTxt"></p>
@@ -524,7 +568,7 @@ html.obs #obsView{display:flex;flex-direction:column;justify-content:flex-end;po
     </div>
     <div class="panes">
       <section class="pane src"><div class="ph"><span>Gesproken</span></div><div class="txt" id="srcTxt"></div></section>
-      <section class="pane out"><div class="ph"><span>Vertaling</span><span><button id="tCopy">Kopieer</button> <button id="tClear">Wis</button></span></div><div class="txt" id="outTxt"></div></section>
+      <section class="pane out"><div class="ph"><span>Vertaling</span><span><button id="tSave" class="savebtn">Opslaan</button> <button id="tCopy">Kopieer</button> <button id="tClear">Wis</button></span></div><div class="txt" id="outTxt"></div></section>
     </div>
     <div class="opts">
       <label><input type="checkbox" id="tSpeak"> Vertaling voorlezen</label>
@@ -914,7 +958,7 @@ async function translate(t,from,to,meta={}){
   if(out===null){try{out=await ONLINE[0](t,a,b);engine="google"}catch(e){}}
   if(out===null){const l=await getLocal(a,b);if(l){try{out=await l.translate(t);engine="chrome"}catch(e){}}}
   if(out===null){try{out=await ONLINE[1](t,a,b);engine="mymemory"}catch(e){}}
-  keepRecord({modus:store.tab||"conv",van:from,naar:to,gesproken:t,vertaling:out==null?"":out,vertaaldienst:engine,herkenning:meta.conf,ms:Math.round(performance.now()-t0),spreker:meta.who||""});
+  if(!meta.noKeep)keepRecord({modus:store.tab||"conv",van:from,naar:to,gesproken:t,vertaling:out==null?"":out,vertaaldienst:engine,herkenning:meta.conf,ms:Math.round(performance.now()-t0),spreker:meta.who||""});
   return out!=null?out:"⚠ Vertalen mislukt (geen internet?)";
 }
 
@@ -1082,7 +1126,7 @@ function listen(i){
 }
 async function handleTurn(i,text,conf){
   const p=people[i];
-  const e={p:i,lang:p.lang,who:label(i),text,tr:{},time:new Date().toLocaleTimeString("nl-NL",{hour:"2-digit",minute:"2-digit"})};
+  const e={p:i,lang:p.lang,who:label(i),text,tr:{},at:Date.now(),time:new Date().toLocaleTimeString("nl-NL",{hour:"2-digit",minute:"2-digit"})};
   log.push(e);liveText="";active=-1;renderConv();cStatus("Vertalen…");
   const targets=[...new Set(people.map(q=>q.lang).filter(l=>code(l)!==code(p.lang)))];
   await Promise.all(targets.map(async l=>{e.tr[code(l)]=await translate(text,p.lang,l,{conf,who:label(i)});renderConv()}));
@@ -1282,6 +1326,237 @@ function mtVerdict(){
 $("mtGo").onclick=mtStart;$("mtOpen").onclick=mtOpen;$("mtOpen2").onclick=mtOpen;
 $("mtClose").onclick=()=>{if(MT.rec)mtStop();$("micTest").hidden=true};
 
+/* ---------- OPSLAAN: werkinstructie of gespreksverslag als PDF, delen via WhatsApp e.d. ---------- */
+const SV={mode:"",kind:"",base:"nl-NL",langs:[],on:new Set(),lines:[],photos:[],ins:null,cache:{},busy:false};
+const hhmm=at=>new Date(at).toLocaleTimeString("nl-NL",{hour:"2-digit",minute:"2-digit"});
+const fullLang=c=>{const x=LANGS.find(l=>code(l[0])===code(c));return x?x[0]:c};
+const natName=l=>{const x=LANGS.find(y=>code(y[0])===code(l));return x?(x[2]||x[1]):l};
+function svCollect(mode){
+  let lines=[],photos=[],base="nl-NL",langs=[];
+  if(mode==="conv"){
+    base=people[0].lang;langs=people.map(p=>p.lang);
+    lines=log.map(e=>({at:e.at||0,t:e.time,who:e.who,lang:e.lang,text:e.text,tr:Object.assign({},e.tr)}));
+  }else if(mode==="remote"){
+    base=rLang();const o=R.other;langs=[rLang()].concat(o?[o.lang]:[]);
+    R.mine.forEach(e=>e.img?photos.push({at:e.at||0,img:e.img,who:rName()}):lines.push({at:e.at||0,who:rName(),lang:rLang(),text:e.text,tr:o?{[code(o.lang)]:e.tr}:{}}));
+    R.theirs.forEach(e=>e.img?photos.push({at:e.at||0,img:e.img,who:o?o.name:"Ander"}):lines.push({at:e.at||0,who:o?o.name:"Ander",lang:e.lang,text:e.text,tr:{[code(rLang())]:e.tr}}));
+    lines.sort((a,b)=>a.at-b.at);photos.sort((a,b)=>a.at-b.at);
+  }else{
+    base=from.value;langs=[from.value,to.value].concat(Object.keys(B.langs||{}).map(fullLang));
+    lines=srcLines.map((t,i)=>({at:tTimes[i]||0,who:"Spreker",lang:from.value,text:t,tr:{[code(to.value)]:outLines[i]}}));
+  }
+  lines.forEach(l=>{if(!l.t)l.t=l.at?hhmm(l.at):"";for(const k in l.tr)if(!l.tr[k]||l.tr[k]==="…"||String(l.tr[k]).startsWith("⚠"))delete l.tr[k]});
+  photos.forEach(f=>f.t=f.at?hhmm(f.at):"");
+  return {lines:lines.filter(l=>l.text),photos,base,langs:[...new Set(langs.map(code))].map(fullLang)};
+}
+function svOpen(mode){
+  const c=svCollect(mode);
+  if(!c.lines.length&&!c.photos.length){({conv:cStatus,remote:rStatus,talk:tStatus})[mode]("Er is nog niets om op te slaan.");return}
+  Object.assign(SV,{mode,lines:c.lines,photos:c.photos,base:c.base,langs:c.langs,on:new Set(c.langs),ins:null,cache:{},kind:""});
+  $("svPick").hidden=false;$("svView").hidden=true;$("svBusy").hidden=true;$("svTitle").textContent="Opslaan";
+  $("saveM").hidden=false;$("svInstr").focus();
+}
+function svBusy(t){$("svBusy").textContent=t;$("svBusy").hidden=!t}
+async function svMake(kind){
+  SV.kind=kind;$("svPick").hidden=true;
+  if(kind==="instr"){
+    svBusy("Werkinstructie maken… (10–30 seconden)");
+    const bc=code(SV.base);
+    const regels=SV.lines.map(l=>({t:l.t,wie:l.who,tekst:code(l.lang)===bc?l.text:(l.tr[bc]||l.text)}));
+    try{
+      const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),90000);
+      const r=await fetch(WORKER_URL.replace(/\/+$/,"")+"/instructie",{method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({taal:name(SV.base),regels,fotos:SV.photos.map(f=>({t:f.t,wie:f.who}))}),signal:ctl.signal});
+      clearTimeout(tm);const j=await r.json();
+      if(!r.ok||!j.stappen)throw new Error(j.fout||r.status);
+      SV.ins=j;
+    }catch(e){svBusy("De werkinstructie kon niet worden gemaakt ("+(e.message||e)+"). Probeer het opnieuw of kies Gespreksverslag.");$("svPick").hidden=false;return}
+    $("svTitle").textContent="Werkinstructie controleren";
+  }else $("svTitle").textContent="Gespreksverslag";
+  svBusy("");svRenderView();
+}
+function svRenderView(){
+  $("svLangs").innerHTML=`<span style="font-size:14px">Talen in de PDF:</span>`+SV.langs.map(l=>`<button data-l="${l}" class="${SV.on.has(l)?"on":""}" translate="no">${esc(natName(l))}</button>`).join("")+
+    `<select id="svAdd" aria-label="Taal toevoegen"><option value="">+ taal</option>${LANGS.filter(l=>!SV.langs.includes(l[0])).map(l=>`<option value="${l[0]}">${esc(l[2]||l[1])}</option>`).join("")}</select>`;
+  $("svLangs").querySelectorAll("button").forEach(b=>b.onclick=()=>{const l=b.dataset.l;if(SV.on.has(l)){if(SV.on.size>1)SV.on.delete(l)}else SV.on.add(l);svRenderView()});
+  $("svAdd").onchange=e=>{const l=e.target.value;if(l){SV.langs.push(l);SV.on.add(l);svRenderView()}};
+  $("svHint").hidden=SV.kind!=="instr";
+  $("svPrev").innerHTML=SV.kind==="instr"?svInstrHTML(SV.ins):svVerslagHTML();
+  $("svView").hidden=false;
+}
+const ed=(k,v,i)=>`<span contenteditable="true" data-k="${k}"${i!=null?` data-i="${i}"`:""} translate="no">${esc(v||"")}</span>`;
+function svInstrHTML(x){
+  const list=(k,h,cls)=>x[k]&&x[k].length?`<h4>${h}</h4><ul${cls?` class="${cls}"`:""}>${x[k].map((v,i)=>`<li>${ed(k,v,i)}</li>`).join("")}</ul>`:"";
+  return `<h3>${ed("titel",x.titel)}</h3>
+    <p style="margin:0 0 6px"><b>Doel:</b> ${ed("doel",x.doel||"")}</p>
+    <p style="margin:0"><b>Locatie:</b> ${ed("locatie",x.locatie||"")} · <b>Gereed vóór:</b> ${ed("gereed",x.gereed||"")}</p>
+    ${list("materiaal","Materiaal")}${list("veiligheid","Veiligheid en PBM")}
+    <h4>Stappen</h4><ol>${x.stappen.map((st,i)=>`<li>${ed("stap",st.tekst,i)}${st.tijd?`<span class="tm">(${esc(st.tijd)})</span>`:""}${st.foto&&SV.photos[st.foto-1]?`<img src="${SV.photos[st.foto-1].img}" alt="Foto bij stap ${i+1}">`:""}</li>`).join("")}</ol>
+    ${list("aandacht","Aandachtspunten")}
+    ${x.twijfel.length?`<div class="warn"><b>Twijfel – controleer:</b><ul>${x.twijfel.map((v,i)=>`<li>${ed("twijfel",v,i)}</li>`).join("")}</ul></div>`:""}
+    ${x.niet_besproken.length?`<div class="warn"><b>Niet besproken – aanvullen of navragen:</b><ul>${x.niet_besproken.map((v,i)=>`<li>${ed("niet_besproken",v,i)}</li>`).join("")}</ul></div>`:""}`;
+}
+function svVerslagHTML(){
+  const items=SV.lines.map(l=>({at:l.at,h:`<p class="vl"><small>${esc(l.t)} · ${esc(l.who)}</small><span translate="no">${esc(l.text)}</span>${Object.values(l.tr)[0]?`<small translate="no">${esc(Object.values(l.tr)[0])}</small>`:""}</p>`}))
+    .concat(SV.photos.map(f=>({at:f.at,h:`<p class="vl"><small>${esc(f.t)} · foto van ${esc(f.who)}</small><img src="${f.img}" alt="Foto"></p>`})));
+  return items.sort((a,b)=>a.at-b.at).map(i=>i.h).join("");
+}
+function svReadBack(){            // aanpassingen in het voorbeeld terug in de instructie zetten
+  if(SV.kind!=="instr")return;
+  const x=SV.ins,lists={};
+  $("svPrev").querySelectorAll("[data-k]").forEach(el=>{
+    const k=el.dataset.k,v=el.textContent.replace(/\s+/g," ").trim();
+    if(el.dataset.i==null){x[k]=v;return}
+    (lists[k]=lists[k]||[])[+el.dataset.i]=v;
+  });
+  for(const k in lists){
+    if(k==="stap")x.stappen=x.stappen.map((st,i)=>Object.assign({},st,{tekst:lists.stap[i]!=null?lists.stap[i]:st.tekst})).filter(st=>st.tekst);
+    else x[k]=lists[k].filter(Boolean);
+  }
+}
+/* vertalen van de instructie en de vaste kopjes, met cache */
+const SV_LABELS={werk:"Werkinstructie",verslag:"Gespreksverslag",doel:"Doel",loc:"Locatie",gereed:"Gereed vóór",datum:"Datum",
+  materiaal:"Materiaal",veiligheid:"Veiligheid en PBM",stappen:"Stappen",aandacht:"Aandachtspunten",twijfel:"Twijfel – controleer",
+  niet:"Niet besproken – aanvullen of navragen",foto:"Foto",van:"van",pagina:"pagina",gemaakt:"Gemaakt met Live Tolk",auto:"Automatisch vertaald – laat bij twijfel nalezen."};
+async function svT(text,lang){
+  if(!text)return "";const fromL=SV.kind==="instr"?SV.base:"nl-NL";
+  if(code(fromL)===code(lang))return text;
+  const k=code(lang)+"|"+text;if(SV.cache[k]!=null)return SV.cache[k];
+  const out=await translate(text,fromL,lang,{noKeep:true});return SV.cache[k]=String(out).startsWith("⚠")?text:out;
+}
+async function svLabels(lang){
+  const out={};await Promise.all(Object.entries(SV_LABELS).map(async([k,v])=>{out[k]=code(lang)==="nl"?v:await svTLabel(v,lang)}));return out;
+}
+async function svTLabel(v,lang){const k="L"+code(lang)+"|"+v;if(SV.cache[k]!=null)return SV.cache[k];const o=await translate(v,"nl-NL",lang,{noKeep:true});return SV.cache[k]=String(o).startsWith("⚠")?v:o}
+async function svDocFor(lang){       // -> lijst blokken voor de PDF-tekenaar
+  const L=await svLabels(lang),blocks=[],now=new Date();
+  const datum=now.toLocaleDateString(lang,{day:"numeric",month:"long",year:"numeric"});
+  if(SV.kind==="instr"){
+    const x=SV.ins,T=v=>svT(v,lang);
+    const [titel,doel,loc,gereed]=await Promise.all([T(x.titel),T(x.doel),T(x.locatie),T(x.gereed)]);
+    const tl=async a=>Promise.all((a||[]).map(T));
+    const [mat,vei,aan,twi,nie,stp]=await Promise.all([tl(x.materiaal),tl(x.veiligheid),tl(x.aandacht),tl(x.twijfel),tl(x.niet_besproken),tl(x.stappen.map(s=>s.tekst))]);
+    blocks.push({k:"kicker",t:L.werk},{k:"h1",t:titel});
+    blocks.push({k:"meta",rows:[[L.datum,datum],loc&&[L.loc,loc],gereed&&[L.gereed,gereed]].filter(Boolean)});
+    if(doel)blocks.push({k:"p",t:L.doel+": "+doel});
+    if(mat.length){blocks.push({k:"h2",t:L.materiaal});mat.forEach(t=>blocks.push({k:"li",t}))}
+    if(vei.length){blocks.push({k:"h2",t:L.veiligheid});vei.forEach(t=>blocks.push({k:"li",t}))}
+    blocks.push({k:"h2",t:L.stappen});
+    x.stappen.forEach((st,i)=>{blocks.push({k:"num",n:i+1,t:stp[i]+(st.tijd?"  ("+st.tijd+")":"")});const f=st.foto&&SV.photos[st.foto-1];if(f)blocks.push({k:"img",src:f.img,cap:L.foto+" "+f.t})});
+    if(aan.length){blocks.push({k:"h2",t:L.aandacht});aan.forEach(t=>blocks.push({k:"li",t}))}
+    if(twi.length)blocks.push({k:"warn",h:L.twijfel,items:twi});
+    if(nie.length)blocks.push({k:"warn",h:L.niet,items:nie});
+  }else{
+    blocks.push({k:"kicker",t:L.verslag},{k:"h1",t:datum});
+    const items=SV.lines.map(l=>({at:l.at,l})).concat(SV.photos.map(f=>({at:f.at,f}))).sort((a,b)=>a.at-b.at);
+    for(const it of items){
+      if(it.f){blocks.push({k:"small",t:it.f.t+" · "+L.foto+" "+L.van+" "+it.f.who},{k:"img",src:it.f.img,cap:""});continue}
+      const l=it.l,same=code(l.lang)===code(lang);
+      let t=same?l.text:(l.tr[code(lang)]||await translate(l.text,l.lang,lang,{noKeep:true}));
+      blocks.push({k:"small",t:l.t+" · "+l.who},{k:"p",t});
+      if(!same)blocks.push({k:"orig",t:l.text});
+    }
+  }
+  if(code(lang)!==code(SV.kind==="instr"?SV.base:"nl"))blocks.push({k:"note",t:L.auto});
+  return {blocks,L,lang};
+}
+/* ---- PDF tekenen op canvas (alle schriften, ook rechts-naar-links) en zelf een PDF opbouwen ---- */
+const PW=1240,PH=1754,PM=96,PFONT='Inter,"Segoe UI",Roboto,"Noto Sans","Noto Sans Ethiopic","Noto Sans Arabic","Noto Sans Devanagari","Noto Sans SC",system-ui,sans-serif';
+function svImg(src){return new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=src})}
+async function svPages(doc,logos){
+  const rtl=/^(ar|fa|he|ur)$/.test(code(doc.lang)),cjk=/^(zh|ja|ko|th)$/.test(code(doc.lang));
+  const pages=[];let c,x,y;
+  const newPage=()=>{c=document.createElement("canvas");c.width=PW;c.height=PH;x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,PW,PH);
+    x.fillStyle="#0e2f45";x.fillRect(0,0,PW,150);
+    if(logos[0]){const h=110,w=logos[0].width*h/logos[0].height;x.fillStyle="#fff";x.fillRect(PM-12,20,w+24,h);x.drawImage(logos[0],PM,20,w,h)}
+    if(logos[1]){const h=110,w=logos[1].width*h/logos[1].height;x.fillStyle="#fff";x.fillRect(PW-PM-w-12,20,w+24,h);x.drawImage(logos[1],PW-PM-w,20,w,h)}
+    x.fillStyle="#fff";x.font=`700 44px ${PFONT}`;x.textAlign="center";x.textBaseline="middle";x.fillText("Live Tolk",PW/2,75);
+    x.textBaseline="alphabetic";x.direction=rtl?"rtl":"ltr";y=220;pages.push(c)};
+  const wrap=(t,w)=>{const out=[];for(const para of String(t).split("\n")){
+      const words=cjk?[...para]:para.split(/(\s+)/).filter(s=>s!=="");let line="";
+      for(const wd of words){const test=line+wd;if(x.measureText(test.trim()).width>w&&line.trim()){out.push(line.trim());line=/^\s+$/.test(wd)?"":wd}
+        else line=test;
+        while(x.measureText(line).width>w&&line.length>1){let k=line.length;while(k>1&&x.measureText(line.slice(0,k)).width>w)k--;out.push(line.slice(0,k));line=line.slice(k)}}
+      out.push(line.trim())}return out};
+  const ensure=h=>{if(y+h>PH-110)newPage()};
+  const text=(t,size,weight,color,indent=0,lh=1.35,maxW=PW-2*PM-indent)=>{
+    x.font=`${weight} ${size}px ${PFONT}`;x.fillStyle=color;x.textAlign=rtl?"right":"left";
+    for(const ln of wrap(t,maxW)){ensure(size*lh);y+=size*lh;x.fillText(ln,rtl?PW-PM-indent:PM+indent,y-size*(lh-1)/2-4)}};
+  newPage();
+  for(const b of doc.blocks){
+    if(b.k==="kicker"){text(b.t,28,"600","#e46f2a")}
+    else if(b.k==="h1"){text(b.t,52,"700","#0e2f45",0,1.2);y+=10}
+    else if(b.k==="h2"){ensure(110);y+=26;text(b.t,36,"700","#0e2f45");y+=4}
+    else if(b.k==="meta"){y+=8;for(const [k,v] of b.rows){x.font=`600 28px ${PFONT}`;ensure(40);const kw=Math.max(240,x.measureText(k+":").width+20);
+        x.fillStyle="#555";x.textAlign=rtl?"right":"left";y+=40;x.fillText(k+":",rtl?PW-PM:PM,y-10);y-=40;text(v,28,"400","#111",kw)}y+=6}
+    else if(b.k==="p"){y+=4;text(b.t,30,"400","#111")}
+    else if(b.k==="small"){y+=14;text(b.t,22,"600","#777")}
+    else if(b.k==="orig"){text(b.t,24,"400","#777")}
+    else if(b.k==="note"){y+=30;text(b.t,22,"400","#777")}
+    else if(b.k==="li"){x.font=`400 30px ${PFONT}`;ensure(42);x.fillStyle="#e46f2a";x.textAlign=rtl?"right":"left";x.fillText("•",rtl?PW-PM-6:PM+6,y+32);text(b.t,30,"400","#111",36)}
+    else if(b.k==="num"){y+=6;x.font=`700 30px ${PFONT}`;ensure(42);x.fillStyle="#0e2f45";x.textAlign=rtl?"right":"left";x.fillText(b.n+".",rtl?PW-PM:PM,y+32);text(b.t,30,"400","#111",48)}
+    else if(b.k==="img"){const im=await svImg(b.src);if(!im)continue;let w=Math.min(720,im.width),h=im.height*w/im.width;if(h>560){h=560;w=im.width*h/im.height}
+      ensure(h+50);y+=14;const ix=rtl?PW-PM-48-w:PM+48;x.drawImage(im,ix,y,w,h);x.strokeStyle="#ccc";x.lineWidth=2;x.strokeRect(ix,y,w,h);y+=h;if(b.cap)text(b.cap,22,"400","#777",48);y+=8}
+    else if(b.k==="warn"){
+      x.font=`400 28px ${PFONT}`;const lines=b.items.flatMap(t=>wrap("• "+t,PW-2*PM-40));const h=60+lines.length*38+20;ensure(Math.min(h,400));y+=24;
+      const top=y;x.fillStyle="#fff3cd";x.fillRect(PM,top,PW-2*PM,Math.min(h,PH-110-top));y+=10;text(b.h,28,"700","#5a4300",20);
+      for(const t of b.items)text("• "+t,28,"400","#3b2c00",20);y+=20}
+  }
+  return pages;
+}
+function svFooter(pages,L,title){pages.forEach((c,i)=>{const x=c.getContext("2d");x.fillStyle="#888";x.font=`400 20px ${PFONT}`;x.textAlign="left";x.direction="ltr";
+  x.fillText(L.gemaakt+" · "+new Date().toLocaleDateString("nl-NL"),PM,PH-50);x.textAlign="right";x.fillText(`${title.slice(0,50)} · ${L.pagina} ${i+1}/${pages.length}`,PW-PM,PH-50)})}
+function svPdf(jpegs){             // jpegs: [{bytes:Uint8Array,w,h}] -> PDF-Blob (A4)
+  const enc=new TextEncoder(),parts=[],offs=[];let len=0;
+  const add=b=>{const u=typeof b==="string"?enc.encode(b):b;parts.push(u);len+=u.length};
+  const obj=(n,body)=>{offs[n]=len;add(`${n} 0 obj\n`);body();add("\nendobj\n")};
+  add("%PDF-1.4\n%\xE2\xE3\xCF\xD3\n");
+  const n=jpegs.length,kids=[];for(let i=0;i<n;i++)kids.push(`${3+i*3} 0 R`);
+  obj(1,()=>add("<< /Type /Catalog /Pages 2 0 R >>"));
+  obj(2,()=>add(`<< /Type /Pages /Kids [${kids.join(" ")}] /Count ${n} >>`));
+  jpegs.forEach((j,i)=>{const p=3+i*3,cs=`q 595.28 0 0 841.89 0 0 cm /Im0 Do Q`;
+    obj(p,()=>add(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /XObject << /Im0 ${p+2} 0 R >> >> /Contents ${p+1} 0 R >>`));
+    obj(p+1,()=>add(`<< /Length ${cs.length} >>\nstream\n${cs}\nendstream`));
+    obj(p+2,()=>{add(`<< /Type /XObject /Subtype /Image /Width ${j.w} /Height ${j.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${j.bytes.length} >>\nstream\n`);add(j.bytes);add("\nendstream")})});
+  const total=3+n*3,xref=len;let t=`xref\n0 ${total}\n0000000000 65535 f \n`;for(let i=1;i<total;i++)t+=String(offs[i]).padStart(10,"0")+" 00000 n \n";
+  add(t+`trailer\n<< /Size ${total} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`);
+  return new Blob(parts,{type:"application/pdf"});
+}
+async function svBuildPdf(){
+  svReadBack();
+  let logos=await Promise.all(["logo.png","denijs.png"].map(svImg));
+  try{const t=document.createElement("canvas");t.width=t.height=8;const x=t.getContext("2d");logos.forEach(l=>l&&x.drawImage(l,0,0,4,4));t.toDataURL()}
+  catch(e){logos=[null,null]}                                   // logo's niet bruikbaar (andere bron): PDF zonder logo's
+  const order=SV.langs.filter(l=>SV.on.has(l)),jpegs=[];let title="";
+  for(const lang of order){
+    svBusy(`PDF maken: ${natName(lang)}…`);
+    const doc=await svDocFor(lang);const t=(doc.blocks.find(b=>b.k==="h1")||{}).t||"";if(!title)title=t;
+    const pages=await svPages(doc,logos);svFooter(pages,doc.L,t);
+    for(const c of pages){const b=await new Promise(r=>c.toBlob(r,"image/jpeg",0.86));jpegs.push({bytes:new Uint8Array(await b.arrayBuffer()),w:PW,h:PH})}
+  }
+  const slug=s=>String(s).replace(/[–—]/g,"-").normalize("NFKD").replace(/[^\w\s-]/g,"").trim().replace(/\s+/g,"_").slice(0,40)||"Live_Tolk";
+  const fname=`${SV.kind==="instr"?"Werkinstructie":"Gespreksverslag"}_${slug(SV.kind==="instr"?SV.ins.titel:new Date().toISOString().slice(0,10))}_${order.map(code).join("-").toUpperCase()}.pdf`;
+  return {blob:svPdf(jpegs),fname,title:SV.kind==="instr"?SV.ins.titel:"Gespreksverslag"};
+}
+async function svShare(){
+  if(SV.busy)return;SV.busy=true;$("svShare").disabled=true;
+  try{
+    const {blob,fname,title}=await svBuildPdf();const file=new File([blob],fname,{type:"application/pdf"});
+    svBusy("");
+    if(navigator.canShare&&navigator.canShare({files:[file]})){
+      try{await navigator.share({files:[file],title});svBusy("Gedeeld.")}catch(e){if(e.name!=="AbortError")svDownload(blob,fname);else svBusy("")}
+    }else svDownload(blob,fname);
+  }catch(e){svBusy("De PDF kon niet worden gemaakt: "+(e.message||e))}
+  finally{SV.busy=false;$("svShare").disabled=false}
+}
+function svDownload(blob,fname){const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=fname;document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),60000);svBusy("PDF gedownload: "+fname+". Stuur hem vanuit Downloads via WhatsApp of mail.")}
+$("cSave").onclick=()=>svOpen("conv");$("rSave").onclick=()=>svOpen("remote");$("tSave").onclick=()=>svOpen("talk");
+$("svInstr").onclick=()=>svMake("instr");$("svVerslag").onclick=()=>svMake("verslag");
+$("svShare").onclick=svShare;
+$("svBack").onclick=()=>{$("svView").hidden=true;$("svPick").hidden=false;svBusy("");$("svTitle").textContent="Opslaan"};
+$("svClose").onclick=()=>{$("saveM").hidden=true;svBusy("")};
+
 /* ---------- OBS STUDIO: ondertitelpagina #obs-CODE-taal-regels[-box] ---------- */
 const obsLink=()=>APP_URL()+"#obs-"+B.code+"-"+code($("obsLang").value)+"-"+$("obsLines").value+($("obsBox").checked?"-box":"");
 function obsUpd(){$("obsUrl").value=obsLink()}
@@ -1338,7 +1613,7 @@ async function onPhoto(e){
   rStatus("Foto verkleinen…");
   try{
     const data=await shrink(f),id="f"+Date.now().toString(36);
-    R.mine.push({id,img:data,ok:false});renderR();
+    R.mine.push({id,img:data,ok:false,at:Date.now()});renderR();
     send({t:"img",id,data});rStatus("");
     rLog("foto verstuurd",Math.round(data.length*3/4/1024)+" KB",0);
   }catch(x){rStatus("Deze foto kon niet worden verstuurd.")}
@@ -1362,14 +1637,14 @@ function onData(d){
   if(d.t==="img"){
     /* alleen echte afbeeldingen accepteren; foto's worden nergens bewaard */
     if(typeof d.data==="string"&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(d.data)&&d.data.length<1000000){
-      R.theirs.push({id:String(d.id||""),img:d.data});send({t:"img-ok",id:d.id});renderR()}
+      R.theirs.push({id:String(d.id||""),img:d.data,at:Date.now()});send({t:"img-ok",id:d.id});renderR()}
     return}
   if(d.t==="img-ok"){const m=R.mine.find(x=>x.id===d.id);if(m){m.ok=true;renderR()}return}
   if(d.t==="hello")R.other={name:String(d.name||"Ander").slice(0,30),lang:String(d.lang||"en-GB")};
   else if(d.t==="live")R.live=String(d.text||"").slice(0,500);
   else if(d.t==="tr"){const m=R.mine.find(x=>x.id===d.id);if(m)m.tr=String(d.text||"")}
   else if(d.t==="msg"){
-    const e={id:d.id,text:String(d.text||"").slice(0,2000),lang:String(d.lang||""),tr:"…"};
+    const e={id:d.id,text:String(d.text||"").slice(0,2000),lang:String(d.lang||""),tr:"…",at:Date.now()};
     R.theirs.push(e);R.live="";
     R.q=R.q.then(async()=>{
       e.tr=await translate(e.text,e.lang,rLang(),{conf:typeof d.conf==="number"?d.conf:undefined,who:R.other?R.other.name:"Ander"});renderR();send({t:"tr",id:e.id,text:e.tr});
@@ -1401,7 +1676,7 @@ function startR(){
   if(R.speaking)return;
   killRec(R.rec);
   const rec=R.rec=makeRec(rLang(),true,{
-    onFinal:(t,c)=>{const id=Date.now()+"-"+Math.random().toString(36).slice(2,6);R.mine.push({id,text:t,tr:"…"});send({t:"msg",id,text:t,lang:rLang(),conf:c})},
+    onFinal:(t,c)=>{const id=Date.now()+"-"+Math.random().toString(36).slice(2,6);R.mine.push({id,text:t,tr:"…",at:Date.now(),lang:rLang()});send({t:"msg",id,text:t,lang:rLang(),conf:c})},
     onInterim:it=>{R.myLive=it;send({t:"live",text:it});renderR()},
     onEnd:()=>{R.myLive="";
       if(IOS&&!USE_WHISPER&&R.on&&R.rec===rec&&!R.speaking){R.on=false;R.rec=null;rStatus("De microfoon is gestopt. Tik op de spreekknop om verder te praten.");renderR();return}
@@ -1456,14 +1731,14 @@ $("rLeave").onclick=()=>{rReset();showChat(false);rStatus("Gesprek beëindigd. M
 /* ---------- TOESPRAAK (één spreker, doorlopend) ---------- */
 const from=$("from"),to=$("to"),tStatus=statusOf("tStatus"),tSpeak=persist("tSpeak",false);
 from.innerHTML=opts(store.from||"nl-NL");to.innerHTML=opts(store.to||"en-GB");
-let tRec=null,running=false,tPaused=false,srcLines=[],outLines=[],interim="",tQueue=Promise.resolve();
+let tRec=null,running=false,tPaused=false,srcLines=[],outLines=[],tTimes=[],interim="",tQueue=Promise.resolve();
 function renderTalk(){
   $("srcTxt").innerHTML=srcLines.map(l=>`<p translate="no">${esc(l)}</p>`).join("")+(interim?`<p class="live" translate="no">${esc(interim)}</p>`:"")||emptyHTML("Druk op Start en begin te praten.");
   $("outTxt").innerHTML=outLines.map(l=>`<p translate="no">${esc(l)}</p>`).join("")||emptyHTML("Hier verschijnt de vertaling.");
   scrollEnd($("srcTxt").parentElement,$("outTxt").parentElement);
 }
 function finalTalk(text,conf){
-  srcLines.push(text);const i=outLines.push("…")-1;
+  srcLines.push(text);tTimes.push(Date.now());const i=outLines.push("…")-1;
   const f=from.value,t=to.value;
   tQueue=tQueue.then(async()=>{
     outLines[i]=await translate(text,f,t,{conf});renderTalk();
@@ -1493,7 +1768,7 @@ const saveTalk=()=>{store.from=from.value;store.to=to.value;save()};
 const relisten=()=>{saveTalk();if(running)startTalk()};
 from.onchange=relisten;to.onchange=saveTalk;
 $("swap").onclick=()=>{[from.value,to.value]=[to.value,from.value];relisten()};
-$("tClear").onclick=()=>{srcLines=[];outLines=[];interim="";renderTalk()};
+$("tClear").onclick=()=>{srcLines=[];outLines=[];tTimes=[];interim="";renderTalk()};
 $("tCopy").onclick=()=>copy(outLines.join("\n"),tStatus);
 $("big").onchange=e=>{$("outTxt").style.fontSize=e.target.checked?"clamp(28px,4.5vw,48px)":""};
 
@@ -1800,7 +2075,7 @@ new MutationObserver(fitSoon).observe(document.querySelector(".wrap"),{attribute
 /* 'Meer instellingen' standaard dicht, zodat het gesprek zo veel mogelijk ruimte heeft */
 
 /* ---------- nieuwe versie? (browsers bewaren de pagina soms tot 10 minuten) ---------- */
-const BUILD="20261201-1427";
+const BUILD="20261202-2042";
 async function checkUpdate(){
   try{const t=await (await fetch(location.pathname+"?v="+Date.now(),{cache:"no-store"})).text();
     const m=t.match(/const BUILD="([^"]+)"/);if(m&&m[1]!==BUILD&&m[1]!=="__BUILD__"){if(OBS)return location.reload();$("updateWarn").hidden=false}}catch(e){}
