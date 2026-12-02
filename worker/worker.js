@@ -142,7 +142,10 @@ async function deeplTranslate(env, text, source, target) {
 const HALLUCINATION = /^(thank you( (so|very) much)?( for watching)?|thanks( for watching)?|bye( bye)?|you|hello\??|okay\??|but|and out|so|um+|uh+|hmm+|subtitles by.*|ondertiteling.*|ondertiteld door.*|bedankt voor het kijken.*|dank je wel( voor het kijken)?|tot de volgende keer.*|amara\.org.*|\.+|…|♪+)[.!?…]*$/i;
 const MAX_BODY = 200_000;   // bytes per verzending
 const MAX_ITEMS = 200;      // zinnen per verzending
-const FIELDS = ["tijd", "modus", "spreker", "van", "naar", "gesproken", "vertaling", "vertaaldienst", "herkenning", "ms"];
+const FIELDS = ["tijd", "modus", "spreker", "van", "naar", "gesproken", "vertaling", "vertaaldienst", "herkenning", "ms",
+  // apparaat en tijden (o.a. microfoontest), om problemen per toestel te kunnen zien
+  "apparaat", "spraakherkenning_ms", "opname_s", "pogingen",
+  "microfoon_start_ms", "achtergrond", "max", "herkend", "gem_herkenning_ms", "methode"];
 
 export default {
   async fetch(request, env) {
