@@ -423,7 +423,7 @@ html.obs #obsView{display:flex;flex-direction:column;justify-content:flex-end;po
       <ul>
         <li>Bij <i>Akkoord</i> worden de gesproken tekst en de vertaling bewaard om de app te verbeteren. Geen geluidsopnames, geen foto's, geen locatie.</li>
         <li>Vertel je gesprekspartner dat het gesprek wordt bewaard.</li>
-        <li>Onderaan bij <i>Bewaarde teksten</i> kun je bewaren uitzetten en alles op dit toestel wissen.</li>
+        <li>Wil je niets laten bewaren? Kies bij het openen van de app <i>Niet akkoord</i>.</li>
       </ul></details>
     <p><button id="mtOpen2">Microfoon testen</button></p>
     <p class="helpfoot">Live Tolk · B-IM Menheerse · versie <span translate="no" id="buildNr"></span></p>
@@ -578,7 +578,7 @@ html.obs #obsView{display:flex;flex-direction:column;justify-content:flex-end;po
     </div>
   </section>
 
-  <details class="keep" id="keep">
+  <details class="keep" id="keep" hidden><!-- verborgen; zichtbaar met #beheer achter de link -->
     <summary id="keepSum">Bewaarde teksten</summary>
     <p>Elke gesproken zin wordt met de vertaling bewaard en automatisch naar GitHub gestuurd, voor training en verbetering van de app. Vertel gesprekspartners dat hun tekst bewaard wordt.</p>
     <div class="opts">
@@ -1775,6 +1775,7 @@ $("big").onchange=e=>{$("outTxt").style.fontSize=e.target.checked?"clamp(28px,4.
 /* ---------- bewaren: bediening ---------- */
 persist("keepOn",true);
 keepSummary();
+if(location.hash==="#beheer")$("keep").hidden=false;   // beheerweergave: bewaarde teksten exporteren of wissen
 $("keepCsv").onclick=()=>{
   if(!kept.length)return keepStatus("Nog niets bewaard");
   const q=v=>`"${String(v==null?"":v).replace(/"/g,'""')}"`;
@@ -2075,7 +2076,7 @@ new MutationObserver(fitSoon).observe(document.querySelector(".wrap"),{attribute
 /* 'Meer instellingen' standaard dicht, zodat het gesprek zo veel mogelijk ruimte heeft */
 
 /* ---------- nieuwe versie? (browsers bewaren de pagina soms tot 10 minuten) ---------- */
-const BUILD="20261202-2042";
+const BUILD="20261202-2146";
 async function checkUpdate(){
   try{const t=await (await fetch(location.pathname+"?v="+Date.now(),{cache:"no-store"})).text();
     const m=t.match(/const BUILD="([^"]+)"/);if(m&&m[1]!==BUILD&&m[1]!=="__BUILD__"){if(OBS)return location.reload();$("updateWarn").hidden=false}}catch(e){}
