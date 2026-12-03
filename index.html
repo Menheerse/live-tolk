@@ -184,7 +184,7 @@ html.obs #obsView{display:flex;flex-direction:column;justify-content:flex-end;po
 #obsView.box p{background:#000b;border-radius:.25em;text-shadow:none}
 #obsView p.old{opacity:.75}
 #obsView p.state{font-size:.5em;opacity:.8}
-.savebtn{border-color:#0e2f45;font-weight:600}
+.savebtn{border-color:#0e2f45;font-weight:600;display:inline-flex;align-items:center;gap:6px}.shic{flex:none}
 .svpick{display:grid;gap:10px}
 .svpick button{text-align:left;padding:14px 16px;border-radius:14px;display:grid;gap:2px}
 .svpick button b{font-size:17px}.svpick button span{font-size:14px;color:var(--mut);font-weight:400}
@@ -325,7 +325,7 @@ html.obs #obsView{display:flex;flex-direction:column;justify-content:flex-end;po
 <div id="obsView" aria-live="polite"></div>
 <div class="modal" id="saveM" role="dialog" aria-modal="true" aria-labelledby="svTitle" hidden>
   <div class="mbox">
-    <h2 id="svTitle">Opslaan</h2>
+    <h2 id="svTitle">Wat wil je delen?</h2>
     <div id="svPick" class="svpick">
       <button id="svInstr"><b>Werkinstructie</b><span>Wat er gedaan moet worden, onder vaste kopjes. Groeten en herhalingen gaan eruit.</span></button>
       <button id="svVerslag"><b>Gespreksverslag</b><span>Het hele gesprek met vertalingen en foto's.</span></button>
@@ -335,7 +335,7 @@ html.obs #obsView{display:flex;flex-direction:column;justify-content:flex-end;po
       <div class="svlangs" id="svLangs"></div>
       <small id="svHint" style="color:var(--mut)">Tik in de tekst om iets te verbeteren.</small>
       <div class="svprev" id="svPrev"></div>
-      <div class="row"><button class="mic" id="svShare">Delen als PDF</button><button id="svBack">Terug</button></div>
+      <div class="row"><button class="mic" id="svShare"><svg class="shic" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M8 7l4-4 4 4"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg> Delen als PDF</button><button id="svBack">Terug</button></div>
     </div>
     <div class="row"><button id="svClose">Sluiten</button></div>
   </div>
@@ -391,10 +391,10 @@ html.obs #obsView{display:flex;flex-direction:column;justify-content:flex-end;po
         <li><i>Tegenover elkaar</i>: het scherm in tweeën, de bovenste helft gedraaid voor wie aan de overkant zit.</li>
         <li><i>Einde beurt na … stilte</i>: hoe lang je mag pauzeren voordat je beurt klaar is.</li>
       </ol></details>
-    <details data-h="save"><summary>Opslaan – werkinstructie of verslag als PDF</summary>
+    <details data-h="save"><summary>Delen – werkinstructie of verslag als PDF</summary>
       <ol>
         <li>Bij Gesprek vul je onder <b>Wie doet mee?</b> voor- en achternaam en taal in; de achternaam komt alleen in het verslag.</li>
-        <li>Tik na een gesprek of toespraak op <b>Opslaan</b> (Op afstand en Toespraak) of op <b>Gespreksverslag</b> (Gesprek). Bij Gesprek opent meteen het verslag; met <i>Terug</i> kies je toch een werkinstructie.</li>
+        <li>Tik op <b>Delen</b> (het pijltje omhoog). Kies <i>Werkinstructie</i> of <i>Gespreksverslag</i>, kies de talen en tik op <i>Delen als PDF</i>. Daarna kies je WhatsApp, Mail, Afdrukken of een andere app.</li>
         <li>Kies <b>Werkinstructie</b>: de app haalt uit het gesprek wat er gedaan moet worden en zet het onder vaste kopjes (materiaal, veiligheid, stappen, aandachtspunten). Groeten en herhalingen gaan eruit; foto's komen bij de juiste stap.</li>
         <li>Of kies <b>Gespreksverslag</b>: het hele gesprek met vertalingen en foto's, zonder iets weg te laten.</li>
         <li><b>Controleer</b> het voorbeeld en tik in de tekst om iets te verbeteren. Gele punten zijn <i>twijfel</i> of <i>niet besproken</i>: daar is niets verzonnen, vul het zelf aan of vraag het na.</li>
@@ -479,8 +479,7 @@ html.obs #obsView{display:flex;flex-direction:column;justify-content:flex-end;po
     <div class="facing" id="facing" hidden></div>
     <div class="opts">
       <button id="cStop">Stop luisteren</button>
-      <button id="cSave" class="savebtn">Gespreksverslag</button>
-      <button id="cCopy">Kopieer gesprek</button>
+      <button id="cSave" class="savebtn"><svg class="shic" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M8 7l4-4 4 4"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg> Delen</button>
       <button id="cClear">Wis gesprek</button>
       <span class="status" id="cStatus">Kies talen en druk op een sprekersknop</span>
     </div>
@@ -520,7 +519,7 @@ html.obs #obsView{display:flex;flex-direction:column;justify-content:flex-end;po
         <span class="pill" id="rState"><i></i><span>Verbinden…</span></span>
         <label><input type="checkbox" id="rSpeak" checked> Vertaling voorlezen</label>
         <span class="pill" id="rCodePill" hidden></span>
-        <button id="rSave" class="savebtn" style="margin-left:auto">Opslaan</button>
+        <button id="rSave" class="savebtn" style="margin-left:auto"><svg class="shic" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M8 7l4-4 4 4"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg> Delen</button>
         <button id="rLeave">Gesprek beëindigen</button>
       </div>
       <div class="lost" id="rLost" hidden>
@@ -577,7 +576,7 @@ html.obs #obsView{display:flex;flex-direction:column;justify-content:flex-end;po
     </div>
     <div class="panes">
       <section class="pane src"><div class="ph"><span>Gesproken</span></div><div class="txt" id="srcTxt"></div></section>
-      <section class="pane out"><div class="ph"><span>Vertaling</span><span><button id="tSave" class="savebtn">Opslaan</button> <button id="tCopy">Kopieer</button> <button id="tClear">Wis</button></span></div><div class="txt" id="outTxt"></div></section>
+      <section class="pane out"><div class="ph"><span>Vertaling</span><span><button id="tSave" class="savebtn"><svg class="shic" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M8 7l4-4 4 4"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg> Delen</button> <button id="tCopy">Kopieer</button> <button id="tClear">Wis</button></span></div><div class="txt" id="outTxt"></div></section>
     </div>
     <div class="opts">
       <label><input type="checkbox" id="tSpeak"> Vertaling voorlezen</label>
@@ -1155,7 +1154,6 @@ async function handleTurn(i,text,conf){
 }
 $("cStop").onclick=()=>{hush();stopConv()};
 $("cClear").onclick=()=>{log=[];renderConv()};
-$("cCopy").onclick=()=>copy(log.map(e=>`${e.time} ${e.who}: ${e.text}\n`+Object.entries(e.tr).map(([c,v])=>`  [${c}] ${v}`).join("\n")).join("\n"),cStatus);
 
 /* ---------- OP AFSTAND (twee apparaten) ---------- */
 const R={ws:null,code:"",other:null,rec:null,on:false,speaking:false,mine:[],theirs:[],live:"",myLive:"",q:Promise.resolve()};
@@ -1370,9 +1368,9 @@ function svCollect(mode){
 }
 function svOpen(mode){
   const c=svCollect(mode);
-  if(!c.lines.length&&!c.photos.length){({conv:cStatus,remote:rStatus,talk:tStatus})[mode]("Er is nog niets om op te slaan.");return}
+  if(!c.lines.length&&!c.photos.length){({conv:cStatus,remote:rStatus,talk:tStatus})[mode]("Er is nog niets om te delen.");return}
   Object.assign(SV,{who:c.who,mode,lines:c.lines,photos:c.photos,base:c.base,langs:c.langs,on:new Set(c.langs),ins:null,cache:{},kind:""});
-  $("svPick").hidden=false;$("svView").hidden=true;$("svBusy").hidden=true;$("svTitle").textContent="Opslaan";
+  $("svPick").hidden=false;$("svView").hidden=true;$("svBusy").hidden=true;$("svTitle").textContent="Wat wil je delen?";
   $("saveM").hidden=false;$("svInstr").focus();
 }
 function svBusy(t){$("svBusy").textContent=t;$("svBusy").hidden=!t}
@@ -1573,11 +1571,11 @@ async function svShare(){
 }
 function svDownload(blob,fname){const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=fname;document.body.appendChild(a);a.click();a.remove();
   setTimeout(()=>URL.revokeObjectURL(a.href),60000);svBusy("PDF gedownload: "+fname+". Stuur hem vanuit Downloads via WhatsApp of mail.")}
-$("cSave").onclick=()=>{svOpen("conv");if(!$("saveM").hidden)svMake("verslag")};   // Gesprek: meteen het verslag (Terug = andere keuze)
+$("cSave").onclick=()=>svOpen("conv");
 $("rSave").onclick=()=>svOpen("remote");$("tSave").onclick=()=>svOpen("talk");
 $("svInstr").onclick=()=>svMake("instr");$("svVerslag").onclick=()=>svMake("verslag");
 $("svShare").onclick=svShare;
-$("svBack").onclick=()=>{$("svView").hidden=true;$("svPick").hidden=false;svBusy("");$("svTitle").textContent="Opslaan"};
+$("svBack").onclick=()=>{$("svView").hidden=true;$("svPick").hidden=false;svBusy("");$("svTitle").textContent="Wat wil je delen?"};
 $("svClose").onclick=()=>{$("saveM").hidden=true;svBusy("")};
 
 /* ---------- OBS STUDIO: ondertitelpagina #obs-CODE-taal-regels[-box] ---------- */
@@ -2099,7 +2097,7 @@ new MutationObserver(fitSoon).observe(document.querySelector(".wrap"),{attribute
 /* 'Meer instellingen' standaard dicht, zodat het gesprek zo veel mogelijk ruimte heeft */
 
 /* ---------- nieuwe versie? (browsers bewaren de pagina soms tot 10 minuten) ---------- */
-const BUILD="20261203-0651";
+const BUILD="20261203-0816";
 async function checkUpdate(){
   try{const t=await (await fetch(location.pathname+"?v="+Date.now(),{cache:"no-store"})).text();
     const m=t.match(/const BUILD="([^"]+)"/);if(m&&m[1]!==BUILD&&m[1]!=="__BUILD__"){if(OBS)return location.reload();$("updateWarn").hidden=false}}catch(e){}
