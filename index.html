@@ -108,7 +108,7 @@ body.micready:not(.micwait) #micReady{display:block;background:#1f9d55;color:#ff
 .opts label.field{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;align-items:stretch;flex:1 1 260px;color:var(--mut);font-size:13px}
 /* gesprek */
 .people{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
-.pname{display:block;width:100%;margin:4px 0;padding:6px 8px;border:1px solid var(--line,#ccc);border-radius:8px;font:inherit;background:transparent;color:inherit}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chip{display:inline-flex;align-items:center;gap:6px;padding:8px 12px;border-radius:999px;border:0;border-left:6px solid var(--c);background:var(--soft);color:inherit;font:inherit;font-size:15px;min-height:40px}.chip.add{border-left-width:0;color:var(--mut)}.prow{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:8px 8px 8px 12px;margin-bottom:8px;border-radius:12px;background:var(--soft);border-left:6px solid var(--c);position:relative}.prow input,.prow select{min-width:0;width:100%;padding:8px;border:1px solid #8884;border-radius:8px;font:inherit;background:transparent;color:inherit}.prow select{grid-column:1/2}.prow .x{grid-column:2/3;justify-self:end;width:36px;min-height:36px;border:0;background:transparent;color:var(--mut);font-size:20px}.pname{display:block;width:100%;margin:4px 0;padding:6px 8px;border:1px solid var(--line,#ccc);border-radius:8px;font:inherit;background:transparent;color:inherit}
 .person{display:flex;gap:6px;align-items:end;padding:6px 6px 6px 12px;border-radius:12px;background:var(--soft);border-left:6px solid var(--c)}
 .person .x{width:36px;min-height:36px;padding:0;border:0;background:transparent;color:var(--mut);font-size:20px}
 .log{border:1px solid var(--line);border-radius:16px;padding:16px;height:var(--fit,58vh);min-height:220px;overflow-y:auto;display:flex;flex-direction:column;gap:12px}
@@ -297,6 +297,14 @@ html.obs #obsView{display:flex;flex-direction:column;justify-content:flex-end;po
     <div class="row"><button id="consentNo">Niet akkoord</button><button class="mic" id="consentYes">Akkoord</button></div>
   </div>
 </div>
+<div class="modal" id="pplM" role="dialog" aria-modal="true" aria-labelledby="pplTitle" hidden>
+  <div class="mbox" style="max-width:480px;width:100%;background:var(--card,var(--bg));padding:16px;border-radius:16px">
+    <h2 id="pplTitle" style="margin:0 0 4px;font-size:18px">Wie doet er mee?</h2>
+    <p style="margin:0 0 10px;color:var(--mut);font-size:14px">Alleen de taal is verplicht. De namen komen in het gespreksverslag.</p>
+    <div id="pplRows"></div>
+    <div style="display:flex;gap:8px;margin-top:10px"><button id="pplAdd" type="button">+ Deelnemer</button><button id="pplDone" type="button" class="mic" style="margin-left:auto">Klaar</button></div>
+  </div>
+</div>
 <div class="modal" id="micTest" role="dialog" aria-modal="true" aria-labelledby="mtTitle" hidden>
   <div class="mbox">
     <h2 id="mtTitle">Microfoon testen</h2>
@@ -385,6 +393,7 @@ html.obs #obsView{display:flex;flex-direction:column;justify-content:flex-end;po
       </ol></details>
     <details data-h="save"><summary>Opslaan – werkinstructie of verslag als PDF</summary>
       <ol>
+        <li>Bij Gesprek vul je onder <b>Wie doet mee?</b> voor- en achternaam en taal in; de achternaam komt alleen in het verslag.</li>
         <li>Tik na een gesprek of toespraak op <b>Opslaan</b> (Op afstand en Toespraak) of op <b>Gespreksverslag</b> (Gesprek). Bij Gesprek opent meteen het verslag; met <i>Terug</i> kies je toch een werkinstructie.</li>
         <li>Kies <b>Werkinstructie</b>: de app haalt uit het gesprek wat er gedaan moet worden en zet het onder vaste kopjes (materiaal, veiligheid, stappen, aandachtspunten). Groeten en herhalingen gaan eruit; foto's komen bij de juiste stap.</li>
         <li>Of kies <b>Gespreksverslag</b>: het hele gesprek met vertalingen en foto's, zonder iets weg te laten.</li>
@@ -453,7 +462,6 @@ html.obs #obsView{display:flex;flex-direction:column;justify-content:flex-end;po
   <section id="conv">
     <div class="people" id="people"></div>
     <div class="opts">
-      <button id="addP">+ Persoon</button>
       <label><input type="checkbox" id="cSpeak" checked> Vertaling voorlezen</label>
       <details class="more" id="convMore"><summary>Meer instellingen</summary>
         <div class="opts">
@@ -1056,7 +1064,9 @@ const cStatus=statusOf("cStatus");
    (eenmalig ook uitgezet op toestellen waar het eerder aan stond). */
 if(!store.autoOff1){store.chk.auto=false;store.autoOff1=true;save()}
 const cAuto=persist("auto",false),cSpeak=persist("cSpeak",true),cFace=persist("face",false,()=>renderConv());
-const pname=i=>(people[i].name||"").trim()||`Persoon ${i+1}`;
+people.forEach(p=>{if(p.name&&!p.first)p.first=p.name;delete p.name});
+const pname=i=>(people[i].first||"").trim()||`Persoon ${i+1}`;
+const pfull=i=>((people[i].first||"")+" "+(people[i].last||"")).trim()||`Persoon ${i+1}`;
 const label=i=>`${pname(i)} · ${name(people[i].lang)}`;
 $("pause").value=String(store.pause||2);
 $("pause").onchange=()=>{store.pause=+$("pause").value;save()};
@@ -1064,17 +1074,23 @@ const pauseMs=()=>(store.pause||2)*1000;
 const textFor=(e,lang)=>code(e.lang)===code(lang)?e.text:(e.tr[code(lang)]!=null?e.tr[code(lang)]:"…");
 
 function renderPeople(){
-  $("people").innerHTML=people.map((p,i)=>`<div class="person" style="--c:${COLORS[i]}"><label>Persoon ${i+1}<input class="pname" data-n="${i}" maxlength="30" placeholder="Naam (voor het verslag)" value="${esc(p.name||"")}" autocomplete="off"><select data-i="${i}">${opts(p.lang)}</select></label>${people.length>2?`<button class="x" data-x="${i}" aria-label="Verwijder persoon ${i+1}">×</button>`:""}</div>`).join("");
-  $("addP").hidden=people.length>=4;
+  $("people").innerHTML='<div class="chips">'+people.map((p,i)=>`<button type="button" class="chip" data-p="${i}" style="--c:${COLORS[i]}">${esc(pname(i))} · ${esc(name(p.lang))}</button>`).join("")+`<button type="button" class="chip add" data-p="add">${people.some(p=>p.first)?"✎ Deelnemers":"+ Wie doet mee?"}</button></div>`;
   for(const id of ["auto","face"])$(id).parentElement.style.opacity=people.length===2?1:.45;
   store.people=people;save();renderConv();
 }
-$("people").addEventListener("input",e=>{if(e.target.dataset.n!==undefined){people[+e.target.dataset.n].name=e.target.value;store.people=people;save()}});
-$("people").addEventListener("change",e=>{if(e.target.dataset.i===undefined)return;people[+e.target.dataset.i].lang=e.target.value;renderPeople()});
-$("people").addEventListener("click",e=>{if(e.target.dataset.x!==undefined){stopConv();people.splice(+e.target.dataset.x,1);renderPeople()}});
-$("addP").onclick=()=>{const used=people.map(p=>p.lang);people.push({lang:LANGS.find(l=>!used.includes(l[0]))[0]});renderPeople()};
+function pplRows(){
+  $("pplRows").innerHTML=people.map((p,i)=>`<div class="prow" style="--c:${COLORS[i]}"><input data-f="first" data-i="${i}" maxlength="30" placeholder="Voornaam" aria-label="Voornaam persoon ${i+1}" value="${esc(p.first||"")}" autocomplete="off"><input data-f="last" data-i="${i}" maxlength="40" placeholder="Achternaam" aria-label="Achternaam persoon ${i+1}" value="${esc(p.last||"")}" autocomplete="off"><select data-l="${i}" aria-label="Taal persoon ${i+1}">${opts(p.lang)}</select>${people.length>2?`<button class="x" type="button" data-x="${i}" aria-label="Verwijder persoon ${i+1}">×</button>`:""}</div>`).join("");
+  $("pplAdd").hidden=people.length>=4;
+}
+function pplOpen(){stopConv();pplRows();$("pplM").hidden=false}
+$("people").addEventListener("click",e=>{const b=e.target.closest("[data-p]");if(b)pplOpen()});
+$("pplRows").addEventListener("input",e=>{const t=e.target;if(t.dataset.f){people[+t.dataset.i][t.dataset.f]=t.value;store.people=people;save()}});
+$("pplRows").addEventListener("change",e=>{const t=e.target;if(t.dataset.l!==undefined){people[+t.dataset.l].lang=t.value;renderPeople()}});
+$("pplRows").addEventListener("click",e=>{const x=e.target.closest("[data-x]");if(x){people.splice(+x.dataset.x,1);renderPeople();pplRows()}});
+$("pplAdd").onclick=()=>{const used=people.map(p=>p.lang);people.push({lang:LANGS.find(l=>!used.includes(l[0]))[0]});renderPeople();pplRows()};
+$("pplDone").onclick=()=>{$("pplM").hidden=true;renderPeople()};
 
-const micBtn=i=>`<button class="spk${active===i?" on":""}" data-s="${i}" style="--c:${COLORS[i]}"><span class="dot"></span>${active===i?"Luistert… tik of los = klaar":"Spreek "+esc(name(people[i].lang))}</button>`;
+const micBtn=i=>`<button class="spk${active===i?" on":""}" data-s="${i}" style="--c:${COLORS[i]}"><span class="dot"></span>${active===i?"Luistert… tik of los = klaar":"Spreek "+esc(people[i].first?pname(i):name(people[i].lang))}</button>`;
 /* computer: altijd een vlak per persoon naast elkaar (geen 'tegenover elkaar') */
 const DESKTOP=window.matchMedia("(min-width:1100px)");
 DESKTOP.addEventListener("change",()=>renderConv());
@@ -1132,7 +1148,7 @@ async function handleTurn(i,text,conf){
   const e={p:i,lang:p.lang,who:label(i),text,tr:{},at:Date.now(),time:new Date().toLocaleTimeString("nl-NL",{hour:"2-digit",minute:"2-digit"})};
   log.push(e);liveText="";active=-1;renderConv();cStatus("Vertalen…");
   const targets=[...new Set(people.map(q=>q.lang).filter(l=>code(l)!==code(p.lang)))];
-  await Promise.all(targets.map(async l=>{e.tr[code(l)]=await translate(text,p.lang,l,{conf,who:label(i)});renderConv()}));
+  await Promise.all(targets.map(async l=>{e.tr[code(l)]=await translate(text,p.lang,l,{conf,who:"Persoon "+(i+1)});renderConv()}));
   if(cSpeak()){sayStatus=cStatus;for(const l of targets){if(active!==-1)return;cStatus("Voorlezen…");await say(e.tr[code(l)],l)}await wait(300)}
   if(active!==-1)return;
   if(cAuto()&&people.length===2)listen(1-i);else cStatus("Klaar – tik op een knop");
@@ -1337,7 +1353,7 @@ const natName=l=>{const x=LANGS.find(y=>code(y[0])===code(l));return x?(x[2]||x[
 function svCollect(mode){
   let lines=[],photos=[],base="nl-NL",langs=[],who=[];
   if(mode==="conv"){
-    base=people[0].lang;langs=people.map(p=>p.lang);who=people.map((p,i)=>[pname(i),name(p.lang)]);
+    base=people[0].lang;langs=people.map(p=>p.lang);who=people.map((p,i)=>[pfull(i),name(p.lang)]);
     lines=log.map(e=>({at:e.at||0,t:e.time,who:e.who,lang:e.lang,text:e.text,tr:Object.assign({},e.tr)}));
   }else if(mode==="remote"){
     base=rLang();const o=R.other;langs=[rLang()].concat(o?[o.lang]:[]);who=[[rName(),name(rLang())]].concat(o?[[o.name||"Ander",name(o.lang)]]:[]);
@@ -1654,7 +1670,7 @@ function onData(d){
     const e={id:d.id,text:String(d.text||"").slice(0,2000),lang:String(d.lang||""),tr:"…",at:Date.now()};
     R.theirs.push(e);R.live="";
     R.q=R.q.then(async()=>{
-      e.tr=await translate(e.text,e.lang,rLang(),{conf:typeof d.conf==="number"?d.conf:undefined,who:R.other?R.other.name:"Ander"});renderR();send({t:"tr",id:e.id,text:e.tr});
+      e.tr=await translate(e.text,e.lang,rLang(),{conf:typeof d.conf==="number"?d.conf:undefined,who:"Ander"});renderR();send({t:"tr",id:e.id,text:e.tr});
       if(!rSpeak())return;
       R.speaking=true;killRec(R.rec);R.rec=null;R.myLive="";renderR();
       sayStatus=rStatus;await wait(300);await say(e.tr,rLang());await wait(300);
@@ -2083,7 +2099,7 @@ new MutationObserver(fitSoon).observe(document.querySelector(".wrap"),{attribute
 /* 'Meer instellingen' standaard dicht, zodat het gesprek zo veel mogelijk ruimte heeft */
 
 /* ---------- nieuwe versie? (browsers bewaren de pagina soms tot 10 minuten) ---------- */
-const BUILD="20261203-0640";
+const BUILD="20261203-0651";
 async function checkUpdate(){
   try{const t=await (await fetch(location.pathname+"?v="+Date.now(),{cache:"no-store"})).text();
     const m=t.match(/const BUILD="([^"]+)"/);if(m&&m[1]!==BUILD&&m[1]!=="__BUILD__"){if(OBS)return location.reload();$("updateWarn").hidden=false}}catch(e){}
