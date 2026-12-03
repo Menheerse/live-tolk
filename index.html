@@ -108,6 +108,7 @@ body.micready:not(.micwait) #micReady{display:block;background:#1f9d55;color:#ff
 .opts label.field{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;align-items:stretch;flex:1 1 260px;color:var(--mut);font-size:13px}
 /* gesprek */
 .people{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+.pname{display:block;width:100%;margin:4px 0;padding:6px 8px;border:1px solid var(--line,#ccc);border-radius:8px;font:inherit;background:transparent;color:inherit}
 .person{display:flex;gap:6px;align-items:end;padding:6px 6px 6px 12px;border-radius:12px;background:var(--soft);border-left:6px solid var(--c)}
 .person .x{width:36px;min-height:36px;padding:0;border:0;background:transparent;color:var(--mut);font-size:20px}
 .log{border:1px solid var(--line);border-radius:16px;padding:16px;height:var(--fit,58vh);min-height:220px;overflow-y:auto;display:flex;flex-direction:column;gap:12px}
@@ -384,7 +385,7 @@ html.obs #obsView{display:flex;flex-direction:column;justify-content:flex-end;po
       </ol></details>
     <details data-h="save"><summary>Opslaan – werkinstructie of verslag als PDF</summary>
       <ol>
-        <li>Tik na een gesprek of toespraak op <b>Opslaan</b> (bij Gesprek, Op afstand en Toespraak).</li>
+        <li>Tik na een gesprek of toespraak op <b>Opslaan</b> (Op afstand en Toespraak) of op <b>Gespreksverslag</b> (Gesprek). Bij Gesprek opent meteen het verslag; met <i>Terug</i> kies je toch een werkinstructie.</li>
         <li>Kies <b>Werkinstructie</b>: de app haalt uit het gesprek wat er gedaan moet worden en zet het onder vaste kopjes (materiaal, veiligheid, stappen, aandachtspunten). Groeten en herhalingen gaan eruit; foto's komen bij de juiste stap.</li>
         <li>Of kies <b>Gespreksverslag</b>: het hele gesprek met vertalingen en foto's, zonder iets weg te laten.</li>
         <li><b>Controleer</b> het voorbeeld en tik in de tekst om iets te verbeteren. Gele punten zijn <i>twijfel</i> of <i>niet besproken</i>: daar is niets verzonnen, vul het zelf aan of vraag het na.</li>
@@ -470,7 +471,7 @@ html.obs #obsView{display:flex;flex-direction:column;justify-content:flex-end;po
     <div class="facing" id="facing" hidden></div>
     <div class="opts">
       <button id="cStop">Stop luisteren</button>
-      <button id="cSave" class="savebtn">Opslaan</button>
+      <button id="cSave" class="savebtn">Gespreksverslag</button>
       <button id="cCopy">Kopieer gesprek</button>
       <button id="cClear">Wis gesprek</button>
       <span class="status" id="cStatus">Kies talen en druk op een sprekersknop</span>
@@ -1055,19 +1056,21 @@ const cStatus=statusOf("cStatus");
    (eenmalig ook uitgezet op toestellen waar het eerder aan stond). */
 if(!store.autoOff1){store.chk.auto=false;store.autoOff1=true;save()}
 const cAuto=persist("auto",false),cSpeak=persist("cSpeak",true),cFace=persist("face",false,()=>renderConv());
-const label=i=>`Persoon ${i+1} · ${name(people[i].lang)}`;
+const pname=i=>(people[i].name||"").trim()||`Persoon ${i+1}`;
+const label=i=>`${pname(i)} · ${name(people[i].lang)}`;
 $("pause").value=String(store.pause||2);
 $("pause").onchange=()=>{store.pause=+$("pause").value;save()};
 const pauseMs=()=>(store.pause||2)*1000;
 const textFor=(e,lang)=>code(e.lang)===code(lang)?e.text:(e.tr[code(lang)]!=null?e.tr[code(lang)]:"…");
 
 function renderPeople(){
-  $("people").innerHTML=people.map((p,i)=>`<div class="person" style="--c:${COLORS[i]}"><label>Persoon ${i+1}<select data-i="${i}">${opts(p.lang)}</select></label>${people.length>2?`<button class="x" data-x="${i}" aria-label="Verwijder persoon ${i+1}">×</button>`:""}</div>`).join("");
+  $("people").innerHTML=people.map((p,i)=>`<div class="person" style="--c:${COLORS[i]}"><label>Persoon ${i+1}<input class="pname" data-n="${i}" maxlength="30" placeholder="Naam (voor het verslag)" value="${esc(p.name||"")}" autocomplete="off"><select data-i="${i}">${opts(p.lang)}</select></label>${people.length>2?`<button class="x" data-x="${i}" aria-label="Verwijder persoon ${i+1}">×</button>`:""}</div>`).join("");
   $("addP").hidden=people.length>=4;
   for(const id of ["auto","face"])$(id).parentElement.style.opacity=people.length===2?1:.45;
   store.people=people;save();renderConv();
 }
-$("people").addEventListener("change",e=>{people[+e.target.dataset.i].lang=e.target.value;renderPeople()});
+$("people").addEventListener("input",e=>{if(e.target.dataset.n!==undefined){people[+e.target.dataset.n].name=e.target.value;store.people=people;save()}});
+$("people").addEventListener("change",e=>{if(e.target.dataset.i===undefined)return;people[+e.target.dataset.i].lang=e.target.value;renderPeople()});
 $("people").addEventListener("click",e=>{if(e.target.dataset.x!==undefined){stopConv();people.splice(+e.target.dataset.x,1);renderPeople()}});
 $("addP").onclick=()=>{const used=people.map(p=>p.lang);people.push({lang:LANGS.find(l=>!used.includes(l[0]))[0]});renderPeople()};
 
@@ -1332,27 +1335,27 @@ const hhmm=at=>new Date(at).toLocaleTimeString("nl-NL",{hour:"2-digit",minute:"2
 const fullLang=c=>{const x=LANGS.find(l=>code(l[0])===code(c));return x?x[0]:c};
 const natName=l=>{const x=LANGS.find(y=>code(y[0])===code(l));return x?(x[2]||x[1]):l};
 function svCollect(mode){
-  let lines=[],photos=[],base="nl-NL",langs=[];
+  let lines=[],photos=[],base="nl-NL",langs=[],who=[];
   if(mode==="conv"){
-    base=people[0].lang;langs=people.map(p=>p.lang);
+    base=people[0].lang;langs=people.map(p=>p.lang);who=people.map((p,i)=>[pname(i),name(p.lang)]);
     lines=log.map(e=>({at:e.at||0,t:e.time,who:e.who,lang:e.lang,text:e.text,tr:Object.assign({},e.tr)}));
   }else if(mode==="remote"){
-    base=rLang();const o=R.other;langs=[rLang()].concat(o?[o.lang]:[]);
+    base=rLang();const o=R.other;langs=[rLang()].concat(o?[o.lang]:[]);who=[[rName(),name(rLang())]].concat(o?[[o.name||"Ander",name(o.lang)]]:[]);
     R.mine.forEach(e=>e.img?photos.push({at:e.at||0,img:e.img,who:rName()}):lines.push({at:e.at||0,who:rName(),lang:rLang(),text:e.text,tr:o?{[code(o.lang)]:e.tr}:{}}));
     R.theirs.forEach(e=>e.img?photos.push({at:e.at||0,img:e.img,who:o?o.name:"Ander"}):lines.push({at:e.at||0,who:o?o.name:"Ander",lang:e.lang,text:e.text,tr:{[code(rLang())]:e.tr}}));
     lines.sort((a,b)=>a.at-b.at);photos.sort((a,b)=>a.at-b.at);
   }else{
-    base=from.value;langs=[from.value,to.value].concat(Object.keys(B.langs||{}).map(fullLang));
+    base=from.value;who=[["Spreker",name(from.value)]];langs=[from.value,to.value].concat(Object.keys(B.langs||{}).map(fullLang));
     lines=srcLines.map((t,i)=>({at:tTimes[i]||0,who:"Spreker",lang:from.value,text:t,tr:{[code(to.value)]:outLines[i]}}));
   }
   lines.forEach(l=>{if(!l.t)l.t=l.at?hhmm(l.at):"";for(const k in l.tr)if(!l.tr[k]||l.tr[k]==="…"||String(l.tr[k]).startsWith("⚠"))delete l.tr[k]});
   photos.forEach(f=>f.t=f.at?hhmm(f.at):"");
-  return {lines:lines.filter(l=>l.text),photos,base,langs:[...new Set(langs.map(code))].map(fullLang)};
+  return {who,lines:lines.filter(l=>l.text),photos,base,langs:[...new Set(langs.map(code))].map(fullLang)};
 }
 function svOpen(mode){
   const c=svCollect(mode);
   if(!c.lines.length&&!c.photos.length){({conv:cStatus,remote:rStatus,talk:tStatus})[mode]("Er is nog niets om op te slaan.");return}
-  Object.assign(SV,{mode,lines:c.lines,photos:c.photos,base:c.base,langs:c.langs,on:new Set(c.langs),ins:null,cache:{},kind:""});
+  Object.assign(SV,{who:c.who,mode,lines:c.lines,photos:c.photos,base:c.base,langs:c.langs,on:new Set(c.langs),ins:null,cache:{},kind:""});
   $("svPick").hidden=false;$("svView").hidden=true;$("svBusy").hidden=true;$("svTitle").textContent="Opslaan";
   $("saveM").hidden=false;$("svInstr").focus();
 }
@@ -1396,10 +1399,12 @@ function svInstrHTML(x){
     ${x.twijfel.length?`<div class="warn"><b>Twijfel – controleer:</b><ul>${x.twijfel.map((v,i)=>`<li>${ed("twijfel",v,i)}</li>`).join("")}</ul></div>`:""}
     ${x.niet_besproken.length?`<div class="warn"><b>Niet besproken – aanvullen of navragen:</b><ul>${x.niet_besproken.map((v,i)=>`<li>${ed("niet_besproken",v,i)}</li>`).join("")}</ul></div>`:""}`;
 }
+function svWho(){return (SV.who||[]).map(w=>w[0]+" ("+w[1]+")").join(", ")}
 function svVerslagHTML(){
   const items=SV.lines.map(l=>({at:l.at,h:`<p class="vl"><small>${esc(l.t)} · ${esc(l.who)}</small><span translate="no">${esc(l.text)}</span>${Object.values(l.tr)[0]?`<small translate="no">${esc(Object.values(l.tr)[0])}</small>`:""}</p>`}))
     .concat(SV.photos.map(f=>({at:f.at,h:`<p class="vl"><small>${esc(f.t)} · foto van ${esc(f.who)}</small><img src="${f.img}" alt="Foto"></p>`})));
-  return items.sort((a,b)=>a.at-b.at).map(i=>i.h).join("");
+  const t0=SV.lines.length?SV.lines[0].at:Date.now();
+  return `<h3>Gespreksverslag</h3><p style="margin:0 0 4px"><b>Datum:</b> ${esc(new Date(t0||Date.now()).toLocaleDateString("nl-NL",{day:"numeric",month:"long",year:"numeric"}))}</p><p style="margin:0 0 8px"><b>Deelnemers:</b> ${esc(svWho())}</p>`+items.sort((a,b)=>a.at-b.at).map(i=>i.h).join("");
 }
 function svReadBack(){            // aanpassingen in het voorbeeld terug in de instructie zetten
   if(SV.kind!=="instr")return;
@@ -1415,7 +1420,7 @@ function svReadBack(){            // aanpassingen in het voorbeeld terug in de i
   }
 }
 /* vertalen van de instructie en de vaste kopjes, met cache */
-const SV_LABELS={werk:"Werkinstructie",verslag:"Gespreksverslag",doel:"Doel",loc:"Locatie",gereed:"Gereed vóór",datum:"Datum",
+const SV_LABELS={werk:"Werkinstructie",verslag:"Gespreksverslag",doel:"Doel",loc:"Locatie",gereed:"Gereed vóór",datum:"Datum",deeln:"Deelnemers",
   materiaal:"Materiaal",veiligheid:"Veiligheid en PBM",stappen:"Stappen",aandacht:"Aandachtspunten",twijfel:"Twijfel – controleer",
   niet:"Niet besproken – aanvullen of navragen",foto:"Foto",van:"van",pagina:"pagina",gemaakt:"Gemaakt met Live Tolk",auto:"Automatisch vertaald – laat bij twijfel nalezen."};
 async function svT(text,lang){
@@ -1437,7 +1442,7 @@ async function svDocFor(lang){       // -> lijst blokken voor de PDF-tekenaar
     const tl=async a=>Promise.all((a||[]).map(T));
     const [mat,vei,aan,twi,nie,stp]=await Promise.all([tl(x.materiaal),tl(x.veiligheid),tl(x.aandacht),tl(x.twijfel),tl(x.niet_besproken),tl(x.stappen.map(s=>s.tekst))]);
     blocks.push({k:"kicker",t:L.werk},{k:"h1",t:titel});
-    blocks.push({k:"meta",rows:[[L.datum,datum],loc&&[L.loc,loc],gereed&&[L.gereed,gereed]].filter(Boolean)});
+    blocks.push({k:"meta",rows:[[L.datum,datum],SV.who&&SV.who.length&&[L.deeln,svWho()],loc&&[L.loc,loc],gereed&&[L.gereed,gereed]].filter(Boolean)});
     if(doel)blocks.push({k:"p",t:L.doel+": "+doel});
     if(mat.length){blocks.push({k:"h2",t:L.materiaal});mat.forEach(t=>blocks.push({k:"li",t}))}
     if(vei.length){blocks.push({k:"h2",t:L.veiligheid});vei.forEach(t=>blocks.push({k:"li",t}))}
@@ -1447,7 +1452,8 @@ async function svDocFor(lang){       // -> lijst blokken voor de PDF-tekenaar
     if(twi.length)blocks.push({k:"warn",h:L.twijfel,items:twi});
     if(nie.length)blocks.push({k:"warn",h:L.niet,items:nie});
   }else{
-    blocks.push({k:"kicker",t:L.verslag},{k:"h1",t:datum});
+    blocks.push({k:"kicker",t:L.verslag},{k:"h1",t:L.verslag});
+    blocks.push({k:"meta",rows:[[L.datum,datum],[L.deeln,svWho()]]});
     const items=SV.lines.map(l=>({at:l.at,l})).concat(SV.photos.map(f=>({at:f.at,f}))).sort((a,b)=>a.at-b.at);
     for(const it of items){
       if(it.f){blocks.push({k:"small",t:it.f.t+" · "+L.foto+" "+L.van+" "+it.f.who},{k:"img",src:it.f.img,cap:""});continue}
@@ -1551,7 +1557,8 @@ async function svShare(){
 }
 function svDownload(blob,fname){const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=fname;document.body.appendChild(a);a.click();a.remove();
   setTimeout(()=>URL.revokeObjectURL(a.href),60000);svBusy("PDF gedownload: "+fname+". Stuur hem vanuit Downloads via WhatsApp of mail.")}
-$("cSave").onclick=()=>svOpen("conv");$("rSave").onclick=()=>svOpen("remote");$("tSave").onclick=()=>svOpen("talk");
+$("cSave").onclick=()=>{svOpen("conv");if(!$("saveM").hidden)svMake("verslag")};   // Gesprek: meteen het verslag (Terug = andere keuze)
+$("rSave").onclick=()=>svOpen("remote");$("tSave").onclick=()=>svOpen("talk");
 $("svInstr").onclick=()=>svMake("instr");$("svVerslag").onclick=()=>svMake("verslag");
 $("svShare").onclick=svShare;
 $("svBack").onclick=()=>{$("svView").hidden=true;$("svPick").hidden=false;svBusy("");$("svTitle").textContent="Opslaan"};
@@ -2076,7 +2083,7 @@ new MutationObserver(fitSoon).observe(document.querySelector(".wrap"),{attribute
 /* 'Meer instellingen' standaard dicht, zodat het gesprek zo veel mogelijk ruimte heeft */
 
 /* ---------- nieuwe versie? (browsers bewaren de pagina soms tot 10 minuten) ---------- */
-const BUILD="20261202-2146";
+const BUILD="20261203-0640";
 async function checkUpdate(){
   try{const t=await (await fetch(location.pathname+"?v="+Date.now(),{cache:"no-store"})).text();
     const m=t.match(/const BUILD="([^"]+)"/);if(m&&m[1]!==BUILD&&m[1]!=="__BUILD__"){if(OBS)return location.reload();$("updateWarn").hidden=false}}catch(e){}
