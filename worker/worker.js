@@ -154,6 +154,64 @@ const INSTR_SCHEMA = {
   },
   required: ["titel", "stappen"],
 };
+
+/* ---- vaste opzetten (toolbox-presentaties nov 2025): kopjes + waar het model op moet letten ---- */
+const KOPJES = {
+  vooraf: ["Te bespreken vooraf", "afstemming tussen werkvoorbereiding, uitvoering en leverancier; logistieke aanvoer en verwerking; aanpickpunten, evenaars en hijsgereedschap afstemmen; ritme en ruimte gaan voor volle vrachten"],
+  lossen: ["Lossen en opslag", "voorschriften leverancier; opslagmethode; ondergrond (vlak, verhard, draagkrachtig, rijplaten); plek van slede of elementen; kraancirkels; afzetting; stabiliteit"],
+  bouw: ["Naar de bouw en lossen", "bouwplaatstekening met opslaglocatie, laad-losplek, looproute, hijszone en hijsroute, opstelplaats; veilige route vanaf openbaar gebied; opstelplaats vrachtwagen; rigger of verkeersbegeleider; tussenvoorraad"],
+  lev: ["Hijsinstructie leverancier", "wat de leverancier voorschrijft voor hijsen en hijsmiddelen; per type element; kanteltafel; borgen tegen omvallen; veilige werkvolgorde"],
+  hijsmid: ["Hijsmiddelen", "welke hijsmiddelen; aantal en plaats hijspunten; evenaar, spreader, vacuümzuiger; keuring en visuele controle (LMRA); gewicht van de last; schokbelasting voorkomen; afstand houden"],
+  plek: ["Naar de plek van montage en aanpikken", "werkgebied afzetten; aanpikken vanaf maaiveld, hoogwerker of steiger (geen ladder); bereikbaarheid van de positie; controle op beschadiging of scheuren; folie verwijderen; hijslussen en stabiliteit controleren"],
+  montage: ["Montageproces", "volgorde van werken; aanpikken en pas daarna losmaken; waterpas hijsen; positie en langzaam laten zakken; schoren, bevestigingen, uitvulplaatjes, afdichtingen; hulpmiddelen"],
+  na: ["Situatie na montage", "stabiliteit na het verwijderen van borging; verplaatsen van pakketten en direct borgen; afwijkingen melden aan de leidinggevende; afdekken van schachten en sparingen"],
+  ond: ["Ondersteuning en opperen", "opperen en ondersteunen voor het leggen; ondersteuning volgens opgave constructeur; welke liggers"],
+  emb: ["Retour emballage", "opslag van lege sledes of bokken volgens tekening; wanneer afvoer wordt opgedragen; opgeruimd houden; rode kaart bij schade"],
+  val: ["Valbeveiliging tijdens en na de werkzaamheden", "werken op hoogte; leuningwerk; vallijn en ankerpunten; afzetting; hoogwerker of rolsteiger"],
+  com: ["Communicatie", "voorman die het proces leidt; wie pickt aan; wie op de vloer werkt; portofoon of hand-mic; voertaal; eerst naam machinist of rigger en dan het commando; kanaalafspraken bij meerdere kranen"],
+  risico: ["Risico's", "specifieke risico's voor dit werk; wat er mis kan gaan; maatregelen"],
+  aandacht: ["Aandachtspunten en opmerkingen", "overige opmerkingen en afspraken; wat anders gaat dan besproken; terugkoppelen"],
+};
+const TYPES = {
+  wanden: { naam: "Prefab wanden", ids: ["vooraf","lossen","bouw","lev","hijsmid","plek","montage","emb","val","com","risico","aandacht"] },
+  balkons: { naam: "Balkons, trappen, galerijen", ids: ["vooraf","lossen","bouw","lev","hijsmid","plek","montage","val","com","risico","aandacht"],
+    x: { montage: "uitvulplaatjes (drukvast); borging tegen afschuiven of verplaatsen; positie en bevestiging", val: "definitief leuningwerk op galerijen en balkons; tijdelijke valbeveiliging" } },
+  hsb: { naam: "HSB", ids: ["vooraf","lossen","bouw","lev","hijsmid","plek","montage","na","emb","val","com","risico","aandacht"],
+    x: { lossen: "lange HSB-lussen zodat vanaf maaiveld aangepikt kan worden; hoogwerker, geen ladder; valvoorzieningen vanaf 1,60 m; rug aan rug opslaan; tijdelijke stabiliteit" } },
+  kanaalplaat: { naam: "Kanaalplaat", ids: ["vooraf","bouw","lossen","lev","hijsmid","montage","ond","na","val","com","risico","aandacht"],
+    x: { lossen: "vlak opslaan op een draagkrachtige ondergrond; onderslagbalken niet onder meerdere stapels door en niet weg kunnen zakken", montage: "om en om leggen; ondersteuning volgens constructeur; eenzijdige belasting van het staal voorkomen; werken op hoogte; eerste plaat vanaf hoogwerker of rolsteiger", val: "vallijn geschikt voor horizontaal gebruik en scherpe hoeken; valhoogte; ankerpunten en afstand tot de kant" } },
+  glas: { naam: "Vacuüm- en glashijsen", ids: ["vooraf","lossen","lev","hijsmid","montage","com","risico","aandacht"],
+    x: { lossen: "hijsroutes kort en afgezet; hijszone en valcurve; autolaadkraan; looproute niet kruisen met hijsroute; handleiding glaszuiger doornemen", lev: "maximale last van de glaszuiger; poreuze materialen; vochtig weer; handleiding", hijsmid: "keuring; signaal bij vacuümverlies; meter; dubbel circuit; uitvalbeveiliging", risico: "uitval van het glaszuigsysteem; vallen van de ruit door vuil of vocht; breuk door aanstoten; geraakt worden door vallend glas" } },
+  kraan: { naam: "Mobiele telekraan of katkraan", ids: ["vooraf","bouw","lossen","lev","hijsmid","plek","montage","val","com","risico","aandacht"],
+    x: { bouw: "wat er gehesen wordt; waar de kraan mag staan; bereikbaarheid van de bouwplaats (lengte, draaicirkel, aslast); ondergrond en afstempelen met certificaat; meerdere kranen", lev: "kraaninformatie; gewicht; kraancapaciteit; omgeving en ondergrond; meerdere kranen; begeleiding en afzetting" } },
+};
+function typedKopjes(type) {
+  const t = TYPES[type]; if (!t) return null;
+  return t.ids.map(id => ({ id, titel: KOPJES[id][0], hint: (t.x && t.x[id]) || KOPJES[id][1] }));
+}
+const TYPED_SCHEMA = {
+  type: "object",
+  properties: {
+    titel: { type: "string" }, locatie: { type: "string" }, gereed: { type: "string" },
+    kopjes: { type: "array", items: { type: "object", properties: { id: { type: "string" }, punten: { type: "array", items: { type: "string" } }, foto: { type: "array", items: { type: "integer" } } }, required: ["id", "punten"] } },
+    twijfel: { type: "array", items: { type: "string" } },
+  },
+  required: ["titel", "kopjes"],
+};
+function typedPrompt(taal, kopjes) {
+  return `Je maakt van een vertaald gesprek op een bouwplaats een werkinstructie in het ${taal}, ingedeeld onder vaste kopjes.
+Regels:
+- Gebruik ALLEEN wat in het gesprek gezegd is. Verzin niets: geen maten, materialen, PBM, namen of tijden die niet genoemd zijn. De lijst met kopjes hieronder is alleen om te herkennen waar iets onder hoort; zet er niets uit over als het niet gezegd is.
+- Zet elk punt onder het ene kopje dat het best past, als korte zin in de gebiedende wijs ("Leg ...", "Controleer ...") of als korte afspraak. Voeg een vraag en het antwoord erop samen.
+- Laat groeten, herhalingen, stopwoorden, half verstaanbare zinnen en praat die niet over het werk gaat weg.
+- Is er over een kopje niets gezegd, laat dan "punten" leeg ([]). Dat is belangrijk: leeg betekent "niet besproken".
+- Er zijn foto's met een nummer en een tijd. Zet bij een kopje in "foto" het nummer als die foto bij dat onderwerp hoort. Anders [].
+- Spreken mensen elkaar tegen (bijvoorbeeld twee verschillende maten), kies dan niet zelf: noem beide in "twijfel".
+- "titel": de werkzaamheid in maximaal 8 woorden. "locatie" en "gereed" (tot wanneer) alleen als genoemd, anders "".
+- Gebruik exact deze "id"-waarden, elk één keer, in deze volgorde. Antwoord alleen met JSON volgens het schema.
+Kopjes:
+${kopjes.map(k => `- ${k.id}: ${k.titel} (let op: ${k.hint})`).join("\n")}`;
+}
 function instrPrompt(taal) {
   return `Je maakt van een vertaald gesprek op een bouwplaats een korte, praktische werkinstructie in het ${taal}.
 Regels:
@@ -178,8 +236,31 @@ async function makeInstruction(env, q) {
   let gesprek = regels.map(r => `[${r.t}] ${r.wie}: ${r.tekst}`).join("\n");
   if (gesprek.length > 24000) gesprek = gesprek.slice(-24000);
   const user = `Gesprek:\n${gesprek}\n\n${fotos.length ? "Foto's:\n" + fotos.join("\n") : "Geen foto's."}`;
+  const kopjes = typedKopjes(String(q.type || ""));
   let lastErr = "";
   for (const model of INSTR_MODELS) {
+    if (kopjes) {
+      try {
+        const out = await env.AI.run(model, {
+          messages: [{ role: "system", content: typedPrompt(taal, kopjes) }, { role: "user", content: user }],
+          response_format: { type: "json_schema", json_schema: TYPED_SCHEMA },
+          max_tokens: 2500, temperature: 0.2,
+        });
+        let r = out && out.response;
+        if (typeof r === "string") { const m = r.match(/\{[\s\S]*\}/); r = m ? JSON.parse(m[0]) : null; }
+        if (!r || typeof r !== "object" || !Array.isArray(r.kopjes)) { lastErr = "geen geldige instructie"; continue; }
+        const arr = v => (Array.isArray(v) ? v : []).map(x => String(x || "").trim()).filter(Boolean).slice(0, 30);
+        const byId = {}; for (const k of r.kopjes) if (k && typeof k.id === "string" && !byId[k.id]) byId[k.id] = k;
+        return { status: 200, body: {
+          type: String(q.type), typenaam: TYPES[String(q.type)].naam,
+          titel: String(r.titel || "Werkinstructie").slice(0, 120), locatie: String(r.locatie || "").slice(0, 120), gereed: String(r.gereed || "").slice(0, 120),
+          kopjes: kopjes.map(k => { const b = byId[k.id] || {}; return { id: k.id, titel: k.titel, punten: arr(b.punten).map(t => t.slice(0, 500)),
+            fotos: (Array.isArray(b.foto) ? b.foto : []).filter(n => Number.isInteger(n) && n >= 1 && n <= fotos.length).slice(0, 6) }; }),
+          twijfel: arr(r.twijfel), model,
+        } };
+      } catch (e) { lastErr = String(e && e.message || e).slice(0, 200); }
+      continue;
+    }
     try {
       const out = await env.AI.run(model, {
         messages: [{ role: "system", content: instrPrompt(taal) }, { role: "user", content: user }],

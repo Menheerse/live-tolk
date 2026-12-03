@@ -185,7 +185,7 @@ html.obs #obsView{display:flex;flex-direction:column;justify-content:flex-end;po
 #obsView p.old{opacity:.75}
 #obsView p.state{font-size:.5em;opacity:.8}
 .savebtn{border-color:#0e2f45;font-weight:600;display:inline-flex;align-items:center;gap:6px}.shic{flex:none}
-.svpick{display:grid;gap:10px}
+.svpick{display:grid;gap:10px}.svprev [contenteditable]:empty:before{content:"+ aanvullen";color:#999}.svprev .miss{background:#fff3cd;color:#5a4300;border-radius:8px;padding:4px 10px;margin:4px 0}.svprev table{width:100%;border-collapse:collapse;margin-top:4px}.svprev td,.svprev th{border:1px solid #bbb;padding:6px;text-align:left;height:28px}
 .svpick button{text-align:left;padding:14px 16px;border-radius:14px;display:grid;gap:2px}
 .svpick button b{font-size:17px}.svpick button span{font-size:14px;color:var(--mut);font-weight:400}
 .svlangs{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
@@ -330,6 +330,16 @@ html.obs #obsView{display:flex;flex-direction:column;justify-content:flex-end;po
       <button id="svInstr"><b>Werkinstructie</b><span>Wat er gedaan moet worden, onder vaste kopjes. Groeten en herhalingen gaan eruit.</span></button>
       <button id="svVerslag"><b>Gespreksverslag</b><span>Het hele gesprek met vertalingen en foto's.</span></button>
     </div>
+    <div id="svTypes" class="svpick" hidden>
+      <button data-t="wanden"><b>Prefab wanden</b></button>
+      <button data-t="balkons"><b>Balkons, trappen, galerijen</b></button>
+      <button data-t="hsb"><b>HSB</b></button>
+      <button data-t="kanaalplaat"><b>Kanaalplaat</b></button>
+      <button data-t="glas"><b>Vacuüm- en glashijsen</b></button>
+      <button data-t="kraan"><b>Mobiele telekraan of katkraan</b></button>
+      <button data-t=""><b>Anders (vrij)</b><span>Geen vaste kopjes: materiaal, veiligheid en stappen.</span></button>
+      <button id="svTypesBack">Terug</button>
+    </div>
     <p class="status" id="svBusy" hidden></p>
     <div id="svView" hidden style="display:grid;gap:10px">
       <div class="svlangs" id="svLangs"></div>
@@ -395,7 +405,8 @@ html.obs #obsView{display:flex;flex-direction:column;justify-content:flex-end;po
       <ol>
         <li>Bij Gesprek vul je onder <b>Wie doet mee?</b> voor- en achternaam en taal in; de achternaam komt alleen in het verslag.</li>
         <li>Tik op <b>Delen</b> (het pijltje omhoog). Kies <i>Werkinstructie</i> of <i>Gespreksverslag</i>, kies de talen en tik op <i>Delen als PDF</i>. Daarna kies je WhatsApp, Mail, Afdrukken of een andere app.</li>
-        <li>Kies <b>Werkinstructie</b>: de app haalt uit het gesprek wat er gedaan moet worden en zet het onder vaste kopjes (materiaal, veiligheid, stappen, aandachtspunten). Groeten en herhalingen gaan eruit; foto's komen bij de juiste stap.</li>
+        <li>Kies bij <b>Werkinstructie</b> eerst het type (Prefab wanden, Balkons, HSB, Kanaalplaat, Vacuüm/glas, Mobiele kraan). De instructie krijgt dan de vaste kopjes uit de toolbox, met bovenaan welke onderwerpen <i>niet besproken</i> zijn, en een aftekenlijst met de deelnemers. Kies <i>Anders (vrij)</i> voor de losse indeling hieronder.</li>
+        <li>Vrij: de app haalt uit het gesprek wat er gedaan moet worden en zet het onder vaste kopjes (materiaal, veiligheid, stappen, aandachtspunten). Groeten en herhalingen gaan eruit; foto's komen bij de juiste stap.</li>
         <li>Of kies <b>Gespreksverslag</b>: het hele gesprek met vertalingen en foto's, zonder iets weg te laten.</li>
         <li><b>Controleer</b> het voorbeeld en tik in de tekst om iets te verbeteren. Gele punten zijn <i>twijfel</i> of <i>niet besproken</i>: daar is niets verzonnen, vul het zelf aan of vraag het na.</li>
         <li>Kies de <b>talen</b>: iedere taal komt op eigen pagina's in de PDF.</li>
@@ -1369,13 +1380,13 @@ function svCollect(mode){
 function svOpen(mode){
   const c=svCollect(mode);
   if(!c.lines.length&&!c.photos.length){({conv:cStatus,remote:rStatus,talk:tStatus})[mode]("Er is nog niets om te delen.");return}
-  Object.assign(SV,{who:c.who,mode,lines:c.lines,photos:c.photos,base:c.base,langs:c.langs,on:new Set(c.langs),ins:null,cache:{},kind:""});
-  $("svPick").hidden=false;$("svView").hidden=true;$("svBusy").hidden=true;$("svTitle").textContent="Wat wil je delen?";
+  Object.assign(SV,{type:"",who:c.who,mode,lines:c.lines,photos:c.photos,base:c.base,langs:c.langs,on:new Set(c.langs),ins:null,cache:{},kind:""});
+  $("svPick").hidden=false;$("svTypes").hidden=true;$("svView").hidden=true;$("svBusy").hidden=true;$("svTitle").textContent="Wat wil je delen?";
   $("saveM").hidden=false;$("svInstr").focus();
 }
 function svBusy(t){$("svBusy").textContent=t;$("svBusy").hidden=!t}
 async function svMake(kind){
-  SV.kind=kind;$("svPick").hidden=true;
+  SV.kind=kind;$("svPick").hidden=true;$("svTypes").hidden=true;
   if(kind==="instr"){
     svBusy("Werkinstructie maken… (10–30 seconden)");
     const bc=code(SV.base);
@@ -1383,9 +1394,9 @@ async function svMake(kind){
     try{
       const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),90000);
       const r=await fetch(WORKER_URL.replace(/\/+$/,"")+"/instructie",{method:"POST",headers:{"Content-Type":"application/json"},
-        body:JSON.stringify({taal:name(SV.base),regels,fotos:SV.photos.map(f=>({t:f.t,wie:f.who}))}),signal:ctl.signal});
+        body:JSON.stringify({taal:name(SV.base),type:SV.type||"",regels,fotos:SV.photos.map(f=>({t:f.t,wie:f.who}))}),signal:ctl.signal});
       clearTimeout(tm);const j=await r.json();
-      if(!r.ok||!j.stappen)throw new Error(j.fout||r.status);
+      if(!r.ok||(!j.stappen&&!j.kopjes))throw new Error(j.fout||r.status);
       SV.ins=j;
     }catch(e){svBusy("De werkinstructie kon niet worden gemaakt ("+(e.message||e)+"). Probeer het opnieuw of kies Gespreksverslag.");$("svPick").hidden=false;return}
     $("svTitle").textContent="Werkinstructie controleren";
@@ -1402,7 +1413,18 @@ function svRenderView(){
   $("svView").hidden=false;
 }
 const ed=(k,v,i)=>`<span contenteditable="true" data-k="${k}"${i!=null?` data-i="${i}"`:""} translate="no">${esc(v||"")}</span>`;
+function svTypedHTML(x){
+  const miss=x.kopjes.filter(k=>!k.punten.length).map(k=>k.titel);
+  const sec=x.kopjes.map(k=>`<h4>${esc(k.titel)}</h4>`+(k.punten.length?`<ul>${k.punten.map((v,i)=>`<li>${ed("kp:"+k.id,v,i)}</li>`).join("")}</ul>`:`<div class="miss">Niet besproken – aanvullen of navragen: <ul style="margin:2px 0"><li>${ed("kp:"+k.id,"",0)}</li></ul></div>`)+(k.fotos||[]).map(n=>SV.photos[n-1]?`<img src="${SV.photos[n-1].img}" alt="Foto">`:"").join("")).join("");
+  return `<h3>${ed("titel",x.titel)}</h3><p style="margin:0 0 4px"><b>Type:</b> ${esc(x.typenaam||"")}</p>
+    <p style="margin:0 0 6px"><b>Locatie:</b> ${ed("locatie",x.locatie||"")} · <b>Gereed vóór:</b> ${ed("gereed",x.gereed||"")}</p>
+    <div class="miss"><b>${x.kopjes.length-miss.length} van ${x.kopjes.length} onderwerpen besproken.</b>${miss.length?` Niet besproken: ${esc(miss.join(", "))}.`:""}</div>
+    ${sec}
+    ${x.twijfel&&x.twijfel.length?`<div class="warn"><b>Twijfel – controleer:</b><ul>${x.twijfel.map((v,i)=>`<li>${ed("twijfel",v,i)}</li>`).join("")}</ul></div>`:""}
+    <h4>Aftekenlijst</h4><table><tr><th>Naam</th><th>Handtekening</th></tr>${(SV.who||[]).map(w=>`<tr><td>${esc(w[0])}</td><td></td></tr>`).join("")}<tr><td></td><td></td></tr></table>`;
+}
 function svInstrHTML(x){
+  if(x.kopjes)return svTypedHTML(x);
   const list=(k,h,cls)=>x[k]&&x[k].length?`<h4>${h}</h4><ul${cls?` class="${cls}"`:""}>${x[k].map((v,i)=>`<li>${ed(k,v,i)}</li>`).join("")}</ul>`:"";
   return `<h3>${ed("titel",x.titel)}</h3>
     <p style="margin:0 0 6px"><b>Doel:</b> ${ed("doel",x.doel||"")}</p>
@@ -1429,12 +1451,13 @@ function svReadBack(){            // aanpassingen in het voorbeeld terug in de i
     (lists[k]=lists[k]||[])[+el.dataset.i]=v;
   });
   for(const k in lists){
-    if(k==="stap")x.stappen=x.stappen.map((st,i)=>Object.assign({},st,{tekst:lists.stap[i]!=null?lists.stap[i]:st.tekst})).filter(st=>st.tekst);
+    if(k.slice(0,3)==="kp:"){const kp=x.kopjes.find(z=>z.id===k.slice(3));if(kp)kp.punten=lists[k].filter(Boolean)}
+    else if(k==="stap")x.stappen=x.stappen.map((st,i)=>Object.assign({},st,{tekst:lists.stap[i]!=null?lists.stap[i]:st.tekst})).filter(st=>st.tekst);
     else x[k]=lists[k].filter(Boolean);
   }
 }
 /* vertalen van de instructie en de vaste kopjes, met cache */
-const SV_LABELS={werk:"Werkinstructie",verslag:"Gespreksverslag",doel:"Doel",loc:"Locatie",gereed:"Gereed vóór",datum:"Datum",deeln:"Deelnemers",
+const SV_LABELS={werk:"Werkinstructie",verslag:"Gespreksverslag",doel:"Doel",loc:"Locatie",gereed:"Gereed vóór",datum:"Datum",deeln:"Deelnemers",nb:"Niet besproken",afteken:"Aftekenlijst",naam:"Naam",hand:"Handtekening",
   materiaal:"Materiaal",veiligheid:"Veiligheid en PBM",stappen:"Stappen",aandacht:"Aandachtspunten",twijfel:"Twijfel – controleer",
   niet:"Niet besproken – aanvullen of navragen",foto:"Foto",van:"van",pagina:"pagina",gemaakt:"Gemaakt met Live Tolk",auto:"Automatisch vertaald – laat bij twijfel nalezen."};
 async function svT(text,lang){
@@ -1450,7 +1473,24 @@ async function svTLabel(v,lang){const k="L"+code(lang)+"|"+v;if(SV.cache[k]!=nul
 async function svDocFor(lang){       // -> lijst blokken voor de PDF-tekenaar
   const L=await svLabels(lang),blocks=[],now=new Date();
   const datum=now.toLocaleDateString(lang,{day:"numeric",month:"long",year:"numeric"});
-  if(SV.kind==="instr"){
+  if(SV.kind==="instr"&&SV.ins.kopjes){
+    const x=SV.ins,T=v=>svT(v,lang),nl=code(lang)==="nl",TL=v=>nl?v:svTLabel(v,lang);
+    const [titel,loc,gereed,tn]=await Promise.all([T(x.titel),T(x.locatie),T(x.gereed),TL(x.typenaam||"")]);
+    const heads=await Promise.all(x.kopjes.map(k=>TL(k.titel)));
+    const pts=await Promise.all(x.kopjes.map(k=>Promise.all(k.punten.map(T))));
+    const twi=await Promise.all((x.twijfel||[]).map(T));
+    blocks.push({k:"kicker",t:L.werk+(tn?" · "+tn:"")},{k:"h1",t:titel});
+    blocks.push({k:"meta",rows:[[L.datum,datum],SV.who&&SV.who.length&&[L.deeln,svWho()],loc&&[L.loc,loc],gereed&&[L.gereed,gereed]].filter(Boolean)});
+    const miss=heads.filter((h,i)=>!pts[i].length);
+    if(miss.length)blocks.push({k:"warn",h:L.niet,items:miss});
+    x.kopjes.forEach((k,i)=>{
+      blocks.push({k:"h2",t:heads[i]});
+      if(pts[i].length)pts[i].forEach(t=>blocks.push({k:"li",t}));else blocks.push({k:"small",t:"– "+L.nb+" –"});
+      (k.fotos||[]).forEach(n=>{const f=SV.photos[n-1];if(f)blocks.push({k:"img",src:f.img,cap:L.foto+" "+f.t})});
+    });
+    if(twi.length)blocks.push({k:"warn",h:L.twijfel,items:twi});
+    blocks.push({k:"h2",t:L.afteken},{k:"sign",h:[L.naam,L.hand],rows:(SV.who||[]).map(w=>w[0]).concat(["",""])});
+  }else if(SV.kind==="instr"){
     const x=SV.ins,T=v=>svT(v,lang);
     const [titel,doel,loc,gereed]=await Promise.all([T(x.titel),T(x.doel),T(x.locatie),T(x.gereed)]);
     const tl=async a=>Promise.all((a||[]).map(T));
@@ -1517,6 +1557,13 @@ async function svPages(doc,logos){
     else if(b.k==="num"){y+=6;x.font=`700 30px ${PFONT}`;ensure(42);x.fillStyle="#0e2f45";x.textAlign=rtl?"right":"left";x.fillText(b.n+".",rtl?PW-PM:PM,y+32);text(b.t,30,"400","#111",48)}
     else if(b.k==="img"){const im=await svImg(b.src);if(!im)continue;let w=Math.min(720,im.width),h=im.height*w/im.width;if(h>560){h=560;w=im.width*h/im.height}
       ensure(h+50);y+=14;const ix=rtl?PW-PM-48-w:PM+48;x.drawImage(im,ix,y,w,h);x.strokeStyle="#ccc";x.lineWidth=2;x.strokeRect(ix,y,w,h);y+=h;if(b.cap)text(b.cap,22,"400","#777",48);y+=8}
+    else if(b.k==="sign"){
+      const mx=px=>rtl?PW-px:px,cw=Math.round((PW-2*PM)*0.42);ensure(150);y+=14;
+      x.fillStyle="#eef2f5";x.fillRect(PM,y,PW-2*PM,50);x.fillStyle="#0e2f45";x.font=`700 24px ${PFONT}`;x.textAlign=rtl?"right":"left";
+      x.fillText(b.h[0],mx(PM+12),y+34);x.fillText(b.h[1],mx(PM+cw+12),y+34);y+=50;
+      for(const nm of b.rows){ensure(90);x.strokeStyle="#999";x.lineWidth=2;x.strokeRect(PM,y,PW-2*PM,84);x.beginPath();x.moveTo(mx(PM+cw),y);x.lineTo(mx(PM+cw),y+84);x.stroke();
+        x.fillStyle="#111";x.font=`400 28px ${PFONT}`;x.textAlign=rtl?"right":"left";x.fillText(nm,mx(PM+12),y+52);y+=84}
+      y+=10}
     else if(b.k==="warn"){
       x.font=`400 28px ${PFONT}`;const lines=b.items.flatMap(t=>wrap("• "+t,PW-2*PM-40));const h=60+lines.length*38+20;ensure(Math.min(h,400));y+=24;
       const top=y;x.fillStyle="#fff3cd";x.fillRect(PM,top,PW-2*PM,Math.min(h,PH-110-top));y+=10;text(b.h,28,"700","#5a4300",20);
@@ -1573,9 +1620,11 @@ function svDownload(blob,fname){const a=document.createElement("a");a.href=URL.c
   setTimeout(()=>URL.revokeObjectURL(a.href),60000);svBusy("PDF gedownload: "+fname+". Stuur hem vanuit Downloads via WhatsApp of mail.")}
 $("cSave").onclick=()=>svOpen("conv");
 $("rSave").onclick=()=>svOpen("remote");$("tSave").onclick=()=>svOpen("talk");
-$("svInstr").onclick=()=>svMake("instr");$("svVerslag").onclick=()=>svMake("verslag");
+$("svInstr").onclick=()=>{$("svPick").hidden=true;$("svTypes").hidden=false;$("svTitle").textContent="Welk type werkinstructie?";svBusy("")};
+$("svTypes").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;if(b.id==="svTypesBack"){$("svTypes").hidden=true;$("svPick").hidden=false;$("svTitle").textContent="Wat wil je delen?";return}SV.type=b.dataset.t;svMake("instr")});
+$("svVerslag").onclick=()=>svMake("verslag");
 $("svShare").onclick=svShare;
-$("svBack").onclick=()=>{$("svView").hidden=true;$("svPick").hidden=false;svBusy("");$("svTitle").textContent="Wat wil je delen?"};
+$("svBack").onclick=()=>{$("svView").hidden=true;$("svTypes").hidden=true;$("svPick").hidden=false;svBusy("");$("svTitle").textContent="Wat wil je delen?"};
 $("svClose").onclick=()=>{$("saveM").hidden=true;svBusy("")};
 
 /* ---------- OBS STUDIO: ondertitelpagina #obs-CODE-taal-regels[-box] ---------- */
@@ -2097,7 +2146,7 @@ new MutationObserver(fitSoon).observe(document.querySelector(".wrap"),{attribute
 /* 'Meer instellingen' standaard dicht, zodat het gesprek zo veel mogelijk ruimte heeft */
 
 /* ---------- nieuwe versie? (browsers bewaren de pagina soms tot 10 minuten) ---------- */
-const BUILD="20261203-0816";
+const BUILD="20261203-1318";
 async function checkUpdate(){
   try{const t=await (await fetch(location.pathname+"?v="+Date.now(),{cache:"no-store"})).text();
     const m=t.match(/const BUILD="([^"]+)"/);if(m&&m[1]!==BUILD&&m[1]!=="__BUILD__"){if(OBS)return location.reload();$("updateWarn").hidden=false}}catch(e){}
