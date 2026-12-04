@@ -90,6 +90,7 @@ body.micready:not(.micwait) #micReady{display:block;background:#1f9d55;color:#ff
 .tabs{grid-template-columns:repeat(3,minmax(0,1fr)) auto!important;width:min(100%,600px)!important}
 .helpbtn{width:auto;padding:8px 14px!important;color:#e46f2a!important;border-color:#e46f2a!important}
 .helpbox{max-width:640px;gap:6px}
+@media (min-width:900px){.mbox.helpbox{max-width:min(960px,92vw);padding-left:32px;padding-right:32px}.mbox.helpbox ul,.mbox.helpbox ol{font-size:16px}}
 .uilabel{display:flex!important;flex-direction:row!important;align-items:center;gap:8px;color:var(--ink)!important;font-size:15px}
 .uilabel svg{width:22px;height:22px;flex:none;stroke:currentColor;fill:none;stroke-width:1.6}
 .uilabel select{min-height:42px}
@@ -2146,7 +2147,7 @@ new MutationObserver(fitSoon).observe(document.querySelector(".wrap"),{attribute
 /* 'Meer instellingen' standaard dicht, zodat het gesprek zo veel mogelijk ruimte heeft */
 
 /* ---------- nieuwe versie? (browsers bewaren de pagina soms tot 10 minuten) ---------- */
-const BUILD="20261204-0850";
+const BUILD="20261204-0853";
 async function checkUpdate(){
   try{const t=await (await fetch(location.pathname+"?v="+Date.now(),{cache:"no-store"})).text();
     const m=t.match(/const BUILD="([^"]+)"/);if(m&&m[1]!==BUILD&&m[1]!=="__BUILD__"){if(OBS)return location.reload();$("updateWarn").hidden=false}}catch(e){}
