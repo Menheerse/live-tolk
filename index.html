@@ -395,8 +395,8 @@ html.obs #obsView{display:flex;flex-direction:column;justify-content:flex-end;po
       </ul></details>
     <details data-h="conv"><summary>Gesprek – samen bij één telefoon</summary>
       <ol>
-        <li>Kies bij <i>Persoon 1</i> en <i>Persoon 2</i> ieders taal (met <i>+ Persoon</i> tot 4 personen).</li>
-        <li>Tik op je eigen gekleurde knop <i>Spreek …</i> en praat; tik nogmaals als je klaar bent.</li>
+        <li>Tik op <b>Wie doet mee?</b> (of op de namen) en vul per deelnemer voornaam, achternaam en taal in. Alleen de taal is verplicht. Met <i>+ Deelnemer</i> kunnen er tot 4 meedoen, met × haal je iemand weg. Tik op <i>Klaar</i>.</li>
+        <li>Tik op je eigen gekleurde knop (<i>Spreek</i> + je voornaam) en praat; tik nogmaals als je klaar bent.</li>
         <li>De vertaling verschijnt in het gesprek en wordt voorgelezen (vinkje <i>Vertaling voorlezen</i>).</li>
         <li><i>Tegenover elkaar</i>: het scherm in tweeën, de bovenste helft gedraaid voor wie aan de overkant zit.</li>
         <li><i>Einde beurt na … stilte</i>: hoe lang je mag pauzeren voordat je beurt klaar is.</li>
@@ -406,11 +406,11 @@ html.obs #obsView{display:flex;flex-direction:column;justify-content:flex-end;po
         <li>Bij Gesprek vul je onder <b>Wie doet mee?</b> voor- en achternaam en taal in; de achternaam komt alleen in het verslag.</li>
         <li>Tik op <b>Delen</b> (het pijltje omhoog). Kies <i>Werkinstructie</i> of <i>Gespreksverslag</i>, kies de talen en tik op <i>Delen als PDF</i>. Daarna kies je WhatsApp, Mail, Afdrukken of een andere app.</li>
         <li>Kies bij <b>Werkinstructie</b> eerst het type (Prefab wanden, Balkons, HSB, Kanaalplaat, Vacuüm/glas, Mobiele kraan). De instructie krijgt dan de vaste kopjes uit de toolbox, met bovenaan welke onderwerpen <i>niet besproken</i> zijn, en een aftekenlijst met de deelnemers. Kies <i>Anders (vrij)</i> voor de losse indeling hieronder.</li>
-        <li>Vrij: de app haalt uit het gesprek wat er gedaan moet worden en zet het onder vaste kopjes (materiaal, veiligheid, stappen, aandachtspunten). Groeten en herhalingen gaan eruit; foto's komen bij de juiste stap.</li>
-        <li>Of kies <b>Gespreksverslag</b>: het hele gesprek met vertalingen en foto's, zonder iets weg te laten.</li>
+        <li><i>Anders (vrij)</i>: geen vaste kopjes; de app zet het gesprek onder Materiaal, Veiligheid, Stappen en Aandachtspunten. Groeten en herhalingen gaan eruit; foto's komen bij de juiste stap.</li>
+        <li>Kies <b>Gespreksverslag</b> als je het hele gesprek wilt, met vertalingen en foto's, zonder iets weg te laten.</li>
         <li><b>Controleer</b> het voorbeeld en tik in de tekst om iets te verbeteren. Gele punten zijn <i>twijfel</i> of <i>niet besproken</i>: daar is niets verzonnen, vul het zelf aan of vraag het na.</li>
         <li>Kies de <b>talen</b>: iedere taal komt op eigen pagina's in de PDF.</li>
-        <li>Tik op <b>Delen als PDF</b> en kies WhatsApp, mail of Bestanden. Op een computer wordt de PDF gedownload.</li>
+        <li>Op een computer wordt de PDF gedownload in plaats van gedeeld.</li>
         <li>Er wordt niets vanzelf verstuurd of bewaard; de PDF staat alleen waar jij hem naartoe stuurt. Laat een vertaling bij twijfel nalezen.</li>
       </ol></details>
     <details data-h="remote"><summary>Op afstand – ieder een eigen telefoon</summary>
@@ -2146,7 +2146,7 @@ new MutationObserver(fitSoon).observe(document.querySelector(".wrap"),{attribute
 /* 'Meer instellingen' standaard dicht, zodat het gesprek zo veel mogelijk ruimte heeft */
 
 /* ---------- nieuwe versie? (browsers bewaren de pagina soms tot 10 minuten) ---------- */
-const BUILD="20261203-1318";
+const BUILD="20261204-0850";
 async function checkUpdate(){
   try{const t=await (await fetch(location.pathname+"?v="+Date.now(),{cache:"no-store"})).text();
     const m=t.match(/const BUILD="([^"]+)"/);if(m&&m[1]!==BUILD&&m[1]!=="__BUILD__"){if(OBS)return location.reload();$("updateWarn").hidden=false}}catch(e){}
